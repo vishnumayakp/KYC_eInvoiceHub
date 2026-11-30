@@ -1,38 +1,57 @@
-
-import { BrowserRouter, Routes, Route } from 'react-router-dom';
-import { ThemeProvider, createTheme, CssBaseline } from '@mui/material';
-import MainLayout from './layouts/MainLayout';
-import HomePage from './pages/HomePage';
-import EmployeesPage from './pages/EmployeesPage';
-
-const theme = createTheme({
-  palette: {
-    primary: { main: '#1565C0' },
-    secondary: { main: '#E91E63' },
-    background: { default: '#F5F5F5' },
-  },
-  typography: {
-    fontFamily: '"Inter", "Roboto", "Helvetica", "Arial", sans-serif',
-  },
-  components: {
-    MuiButton: { styleOverrides: { root: { textTransform: 'none', borderRadius: 8 } } },
-    MuiPaper: { styleOverrides: { root: { borderRadius: 8 } } },
-  },
-});
+import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom';
+import { AuthProvider } from './context/AuthContext';
+import ProtectedRoute from './routes/ProtectedRoute';
+import AdminLayout from './layouts/AdminLayout';
+import SupplierLayout from './layouts/SupplierLayout';
+import AdminLogin from './pages/auth/AdminLogin';
+import SupplierLogin from './pages/auth/SupplierLogin';
+import ChangeDefaultPassword from './pages/auth/ChangeDefaultPassword';
+import AdminDashboard from './pages/admin/AdminDashboard';
+import SupplierManagement from './pages/admin/SupplierManagement';
+import SupplierDashboard from './pages/supplier/SupplierDashboard';
+import UnifiedSupplierFormPage from './pages/supplier/UnifiedSupplierFormPage';
 
 function App() {
   return (
-    <ThemeProvider theme={theme}>
-      <CssBaseline />
+    <AuthProvider>
       <BrowserRouter>
         <Routes>
-          <Route path="/" element={<MainLayout />}>
-            <Route index element={<HomePage />} />
-            <Route path="employees" element={<EmployeesPage />} />
+          {/* Public Auth Routes */}
+          <Route path="/login" element={<SupplierLogin />} />
+          <Route path="/supplier/login" element={<SupplierLogin />} />
+          <Route path="/admin/login" element={<AdminLogin />} />
+
+          {/* Supplier First-Time Password Change */}
+          <Route
+            element={
+              <ProtectedRoute allowedRoles={['Supplier']} requirePasswordChanged={false} />
+            }
+          >
+            <Route path="/supplier/change-password" element={<ChangeDefaultPassword />} />
           </Route>
+
+          {/* Supplier Protected Routes */}
+          <Route element={<ProtectedRoute allowedRoles={['Supplier']} />}>
+            <Route element={<SupplierLayout />}>
+              <Route path="/supplier/dashboard" element={<SupplierDashboard />} />
+              <Route path="/supplier/form" element={<UnifiedSupplierFormPage />} />
+            </Route>
+          </Route>
+
+          {/* Admin Protected Routes */}
+          <Route element={<ProtectedRoute allowedRoles={['Admin']} />}>
+            <Route element={<AdminLayout />}>
+              <Route path="/admin/dashboard" element={<AdminDashboard />} />
+              <Route path="/admin/suppliers" element={<SupplierManagement />} />
+            </Route>
+          </Route>
+
+          {/* Default Redirects */}
+          <Route path="/" element={<Navigate to="/login" replace />} />
+          <Route path="*" element={<Navigate to="/login" replace />} />
         </Routes>
       </BrowserRouter>
-    </ThemeProvider>
+    </AuthProvider>
   );
 }
 

@@ -1,0 +1,140 @@
+import { useState } from 'react';
+import {
+  Alert,
+  Box,
+  Button,
+  CircularProgress,
+  IconButton,
+  InputAdornment,
+  Link,
+  TextField,
+} from '@mui/material';
+import Visibility from '@mui/icons-material/Visibility';
+import VisibilityOff from '@mui/icons-material/VisibilityOff';
+import { Link as RouterLink, useNavigate } from 'react-router-dom';
+import { useForm } from 'react-hook-form';
+import { zodResolver } from '@hookform/resolvers/zod';
+import { z } from 'zod';
+import AuthLayout from '../../components/common/AuthLayout';
+import { useAuth } from '../../context/AuthContext';
+import { authService } from '../../services/authService';
+import usePageTitle from '../../hooks/usePageTitle';
+
+const adminLoginSchema = z.object({
+  usernameOrEmail: z.string().min(1, 'Username or email is required'),
+  password: z.string().min(1, 'Password is required'),
+});
+
+type AdminLoginFormValues = z.infer<typeof adminLoginSchema>;
+
+export default function AdminLogin() {
+  usePageTitle('Admin Sign In');
+  const { login } = useAuth();
+  const navigate = useNavigate();
+
+  const [showPassword, setShowPassword] = useState(false);
+  const [serverError, setServerError] = useState<string | null>(null);
+
+  const {
+    register,
+    handleSubmit,
+    formState: { errors, isSubmitting },
+  } = useForm<AdminLoginFormValues>({
+    resolver: zodResolver(adminLoginSchema),
+    defaultValues: {
+      usernameOrEmail: '',
+      password: '',
+    },
+  });
+
+  const onSubmit = async (data: AdminLoginFormValues) => {
+    setServerError(null);
+    try {
+      const result = await authService.adminLogin({
+        usernameOrEmail: data.usernameOrEmail.trim(),
+        password: data.password,
+      });
+      login({
+        token: result.token,
+        role: 'Admin',
+        username: result.username,
+        isDefaultPassword: false,
+      });
+      navigate('/admin/dashboard', { replace: true });
+    } catch (err: unknown) {
+      const apiMessage =
+        (err as { response?: { data?: { message?: string } } })?.response?.data?.message;
+      setServerError(apiMessage || 'Invalid credentials or server unreachable.');
+    }
+  };
+
+  return (
+    <AuthLayout
+      heading="Admin Sign In"
+    >
+      {serverError && (
+        <Alert severity="error" sx={{ mb: 2.5 }}>
+          {serverError}
+        </Alert>
+      )}
+
+      <Box component="form" onSubmit={handleSubmit(onSubmit)} noValidate sx={{ display: 'flex', flexDirection: 'column', gap: 2.25 }}>
+        <TextField
+          label="Username or Email"
+          fullWidth
+          size="small"
+          autoComplete="username"
+          error={Boolean(errors.usernameOrEmail)}
+          helperText={errors.usernameOrEmail?.message}
+          disabled={isSubmitting}
+          {...register('usernameOrEmail')}
+        />
+
+        <TextField
+          label="Password"
+          type={showPassword ? 'text' : 'password'}
+          fullWidth
+          size="small"
+          autoComplete="current-password"
+          error={Boolean(errors.password)}
+          helperText={errors.password?.message}
+          disabled={isSubmitting}
+          {...register('password')}
+          slotProps={{
+            input: {
+              endAdornment: (
+                <InputAdornment position="end">
+                  <IconButton
+                    aria-label={showPassword ? 'Hide password' : 'Show password'}
+                    onClick={() => setShowPassword((prev) => !prev)}
+                    edge="end"
+                    size="small"
+                  >
+                    {showPassword ? <VisibilityOff fontSize="small" /> : <Visibility fontSize="small" />}
+                  </IconButton>
+                </InputAdornment>
+              ),
+            },
+          }}
+        />
+
+        <Button
+          type="submit"
+          variant="contained"
+          fullWidth
+          size="large"
+          disabled={isSubmitting}
+          sx={{ mt: 1 }}
+        >
+          {isSubmitting ? <CircularProgress size={22} color="inherit" /> : 'Sign In'}
+        </Button>
+
+        <Box sx={{ mt: 1.5, textAlign: 'center' }}>
+          <Link component={RouterLink} to="/login" variant="body2" sx={{ color: 'primary.main', fontWeight: 600 }}>
+            Switch to Supplier Login &rarr;
+          </Link>
+        </Box>
+      </Box>
+    </AuthLayout>
+  );
+}
