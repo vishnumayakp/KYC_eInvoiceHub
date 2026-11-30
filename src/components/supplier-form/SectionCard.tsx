@@ -102,31 +102,35 @@ export default function SectionCard({
         <Collapse in={!isMobile || expanded} id={contentId}>
           <Box sx={{ mt: 2.5 }}>{children}</Box>
 
-          <Divider sx={{ my: 2.5 }} />
+          {onSave && (
+            <>
+              <Divider sx={{ my: 2.5 }} />
 
-          <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: 1.5 }}>
-            <Box>
-              <Typography variant="caption" color="text.secondary" sx={{ display: 'block' }}>
-                Last saved {formatSavedTime(lastSavedAt)}
-              </Typography>
-              <Typography variant="caption" color="text.secondary">
-                <Box component="span" sx={{ color: 'error.main', fontWeight: 700 }}>
-                  *
-                </Box>{' '}
-                mandatory
-              </Typography>
-            </Box>
-            {!readOnly && (
-              <Button
-                variant="contained"
-                startIcon={<SaveIcon />}
-                onClick={onSave}
-                disabled={!onSave || !isDirty || saving}
-              >
-                Save Section
-              </Button>
-            )}
-          </Box>
+              <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: 1.5 }}>
+                <Box>
+                  <Typography variant="caption" color="text.secondary" sx={{ display: 'block' }}>
+                    Last saved {formatSavedTime(lastSavedAt)}
+                  </Typography>
+                  <Typography variant="caption" color="text.secondary">
+                    <Box component="span" sx={{ color: 'error.main', fontWeight: 700 }}>
+                      *
+                    </Box>{' '}
+                    mandatory
+                  </Typography>
+                </Box>
+                {!readOnly && (
+                  <Button
+                    variant="contained"
+                    startIcon={<SaveIcon />}
+                    onClick={onSave}
+                    disabled={!isDirty || saving}
+                  >
+                    Save Section
+                  </Button>
+                )}
+              </Box>
+            </>
+          )}
         </Collapse>
       </CardContent>
     </Card>

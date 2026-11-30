@@ -48,6 +48,12 @@ export interface FormSkeletonResponse {
   overallStatus: OverallStatus;
   isLocked: boolean;
   sections: SectionInfo[];
+  data?: {
+    declaration?: {
+      hasSignature?: boolean;
+      hasCompanyStamp?: boolean;
+    } | null;
+  } | null;
 }
 
 export const isSectionCode = (value: string): value is SectionCode =>

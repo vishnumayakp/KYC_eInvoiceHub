@@ -130,18 +130,31 @@ export function FormYesNoField<T extends FieldValues>({ name, control, label, re
       name={name}
       control={control}
       rules={{ ...requiredRule(required, label), ...rules }}
-      render={({ field, fieldState }) => (
-        <FormControl error={Boolean(fieldState.error)} component="fieldset" variant="standard">
-          <FormLabel component="legend" sx={{ fontSize: '0.875rem' }}>
-            <FieldLabel label={label} required={required} />
-          </FormLabel>
-          <RadioGroup row {...field} value={field.value ?? ''}>
-            <FormControlLabel value="Yes" control={<Radio size="small" />} label="Yes" disabled={readOnly} />
-            <FormControlLabel value="No" control={<Radio size="small" />} label="No" disabled={readOnly} />
-          </RadioGroup>
-          {(fieldState.error?.message ?? helperText) && <FormHelperText>{fieldState.error?.message ?? helperText}</FormHelperText>}
-        </FormControl>
-      )}
+      render={({ field, fieldState }) => {
+        const isBool = typeof field.value === 'boolean';
+        const radioValue = isBool ? (field.value ? 'Yes' : 'No') : (field.value ?? '');
+        return (
+          <FormControl error={Boolean(fieldState.error)} component="fieldset" variant="standard">
+            <FormLabel component="legend" sx={{ fontSize: '0.875rem' }}>
+              <FieldLabel label={label} required={required} />
+            </FormLabel>
+            <RadioGroup
+              row
+              name={field.name}
+              value={radioValue}
+              onBlur={field.onBlur}
+              onChange={(e) => {
+                const raw = e.target.value;
+                field.onChange(isBool ? raw === 'Yes' : raw);
+              }}
+            >
+              <FormControlLabel value="Yes" control={<Radio size="small" />} label="Yes" disabled={readOnly} />
+              <FormControlLabel value="No" control={<Radio size="small" />} label="No" disabled={readOnly} />
+            </RadioGroup>
+            {(fieldState.error?.message ?? helperText) && <FormHelperText>{fieldState.error?.message ?? helperText}</FormHelperText>}
+          </FormControl>
+        );
+      }}
     />
   );
 }
