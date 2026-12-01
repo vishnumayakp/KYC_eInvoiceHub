@@ -1,7 +1,8 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import {
   AppBar,
   Avatar,
+  Badge,
   Box,
   Divider,
   Drawer,
@@ -21,10 +22,15 @@ import {
 import MenuIcon from '@mui/icons-material/Menu';
 import DashboardIcon from '@mui/icons-material/Dashboard';
 import PeopleAltIcon from '@mui/icons-material/PeopleAlt';
+import RateReviewIcon from '@mui/icons-material/RateReview';
 import LogoutIcon from '@mui/icons-material/Logout';
 import { Link as RouterLink, Outlet, useLocation, useNavigate } from 'react-router-dom';
 import ThemeToggle from '../components/common/ThemeToggle';
+import BrandLogo from '../components/common/BrandLogo';
+import PageFooter from '../components/common/PageFooter';
+import SkipToContent from '../components/common/SkipToContent';
 import { useAuth } from '../context/AuthContext';
+import { adminVerificationService } from '../services/adminVerificationService';
 
 const DRAWER_WIDTH = 250;
 
@@ -32,10 +38,12 @@ interface NavItem {
   label: string;
   path: string;
   icon: React.ReactNode;
+  showPendingBadge?: boolean;
 }
 
 const navItems: NavItem[] = [
   { label: 'Dashboard', path: '/admin/dashboard', icon: <DashboardIcon /> },
+  { label: 'Review Queue', path: '/admin/reviews', icon: <RateReviewIcon />, showPendingBadge: true },
   { label: 'Suppliers', path: '/admin/suppliers', icon: <PeopleAltIcon /> },
 ];
 
@@ -48,6 +56,20 @@ export default function AdminLayout() {
 
   const [mobileOpen, setMobileOpen] = useState(false);
   const [anchorEl, setAnchorEl] = useState<null | HTMLElement>(null);
+  const [pendingCount, setPendingCount] = useState<number>(0);
+
+  useEffect(() => {
+    let active = true;
+    void adminVerificationService
+      .getDashboardStats()
+      .then((s) => {
+        if (active) setPendingCount(s.pendingSubmissions);
+      })
+      .catch(() => {});
+    return () => {
+      active = false;
+    };
+  }, [location.pathname]);
 
   const handleDrawerToggle = () => {
     setMobileOpen((prev) => !prev);
@@ -69,38 +91,18 @@ export default function AdminLayout() {
 
   const drawerContent = (
     <Box sx={{ display: 'flex', flexDirection: 'column', height: '100%' }}>
-      <Box sx={{ p: 2.5, display: 'flex', alignItems: 'center', gap: 1.5 }}>
-        <Box
-          sx={{
-            width: 36,
-            height: 36,
-            borderRadius: 2,
-            bgcolor: 'primary.main',
-            color: 'primary.contrastText',
-            display: 'flex',
-            alignItems: 'center',
-            justifyContent: 'center',
-            fontWeight: 800,
-            fontSize: '1.1rem',
-          }}
-        >
-          S
-        </Box>
-        <Box>
-          <Typography variant="subtitle1" sx={{ fontWeight: 800, lineHeight: 1.2 }}>
-            SupplierKYC
-          </Typography>
-          <Typography variant="caption" color="text.secondary" sx={{ letterSpacing: '0.08em' }}>
-            CONNECT &middot; ADMIN
-          </Typography>
-        </Box>
+      <Box sx={{ p: 2.25 }}>
+        <BrandLogo portal="admin" />
       </Box>
 
       <Divider />
 
       <List sx={{ px: 1.5, py: 2 }}>
         {navItems.map((item) => {
-          const isSelected = location.pathname === item.path;
+          const isSelected =
+            item.path === '/admin/reviews'
+              ? location.pathname.startsWith('/admin/reviews')
+              : location.pathname === item.path;
           return (
             <ListItem key={item.path} disablePadding sx={{ mb: 0.5 }}>
               <ListItemButton
@@ -129,7 +131,13 @@ export default function AdminLayout() {
                     color: isSelected ? 'inherit' : 'text.secondary',
                   }}
                 >
-                  {item.icon}
+                  {item.showPendingBadge ? (
+                    <Badge badgeContent={pendingCount} color="warning" max={99} invisible={pendingCount === 0}>
+                      {item.icon}
+                    </Badge>
+                  ) : (
+                    item.icon
+                  )}
                 </ListItemIcon>
                 <ListItemText
                   primary={
@@ -154,6 +162,7 @@ export default function AdminLayout() {
 
   return (
     <Box sx={{ display: 'flex', minHeight: '100vh', bgcolor: 'background.default' }}>
+      <SkipToContent targetId="main-content" />
       {/* App Bar */}
       <AppBar
         position="fixed"
@@ -273,15 +282,26 @@ export default function AdminLayout() {
 
       {/* Main Content Area */}
       <Box
-        component="main"
         sx={{
           flexGrow: 1,
-          p: { xs: 2.5, sm: 3.5, md: 4 },
+          display: 'flex',
+          flexDirection: 'column',
+          minWidth: 0,
           width: { md: `calc(100% - ${DRAWER_WIDTH}px)` },
           mt: 8,
         }}
       >
-        <Outlet />
+        <Box
+          component="main"
+          id="main-content"
+          sx={{
+            flexGrow: 1,
+            p: { xs: 2, sm: 3, md: 4 },
+          }}
+        >
+          <Outlet />
+        </Box>
+        <PageFooter />
       </Box>
     </Box>
   );

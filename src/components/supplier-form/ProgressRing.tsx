@@ -21,6 +21,7 @@ export default function ProgressRing({ percent, size = 112, label = 'complete' }
         value={100}
         size={size}
         thickness={4}
+        aria-hidden="true"
         sx={{ color: 'action.hover', position: 'absolute', inset: 0 }}
       />
       <CircularProgress
@@ -28,6 +29,7 @@ export default function ProgressRing({ percent, size = 112, label = 'complete' }
         value={value}
         size={size}
         thickness={4}
+        aria-label={`Form ${value}% ${label}`}
         color={value === 100 ? 'success' : 'primary'}
         sx={{ position: 'absolute', inset: 0, '& circle': { strokeLinecap: 'round' } }}
       />

@@ -22,6 +22,7 @@ import {
   Tab,
   Tabs,
   Typography,
+  useTheme,
 } from '@mui/material';
 import CheckCircleIcon from '@mui/icons-material/CheckCircle';
 import UploadFileIcon from '@mui/icons-material/UploadFile';
@@ -59,6 +60,7 @@ export default function SectionH() {
   const [confirmDelete, setConfirmDelete] = useState<'sig' | 'stamp' | null>(null);
 
   // Canvas drawing state
+  const theme = useTheme();
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const isDrawingRef = useRef<boolean>(false);
   const [hasDrawnStroke, setHasDrawnStroke] = useState<boolean>(false);
@@ -187,7 +189,7 @@ export default function SectionH() {
     ctx.moveTo(x, y);
     ctx.lineWidth = 2.5;
     ctx.lineCap = 'round';
-    ctx.strokeStyle = '#111827';
+    ctx.strokeStyle = theme.customTokens.inkCanvas;
   };
 
   const moveDraw = (clientX: number, clientY: number) => {

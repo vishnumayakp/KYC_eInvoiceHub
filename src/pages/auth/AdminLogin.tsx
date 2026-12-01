@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useState, type KeyboardEvent } from 'react';
 import {
   Alert,
   Box,
@@ -33,7 +33,12 @@ export default function AdminLogin() {
   const navigate = useNavigate();
 
   const [showPassword, setShowPassword] = useState(false);
+  const [capsLockActive, setCapsLockActive] = useState(false);
   const [serverError, setServerError] = useState<string | null>(null);
+
+  const handleKeyEvent = (e: KeyboardEvent<HTMLDivElement>) => {
+    setCapsLockActive(Boolean(e.getModifierState && e.getModifierState('CapsLock')));
+  };
 
   const {
     register,
@@ -70,7 +75,9 @@ export default function AdminLogin() {
 
   return (
     <AuthLayout
+      portal="admin"
       heading="Admin Sign In"
+      subtitle="Sign in with your Safari Hypermarket administrator credentials"
     >
       {serverError && (
         <Alert severity="error" sx={{ mb: 2.5 }}>
@@ -96,6 +103,8 @@ export default function AdminLogin() {
           fullWidth
           size="small"
           autoComplete="current-password"
+          onKeyDown={handleKeyEvent}
+          onKeyUp={handleKeyEvent}
           error={Boolean(errors.password)}
           helperText={errors.password?.message}
           disabled={isSubmitting}
@@ -117,6 +126,12 @@ export default function AdminLogin() {
             },
           }}
         />
+
+        {capsLockActive && (
+          <Alert severity="warning" sx={{ py: 0.25, px: 1.5, fontSize: '0.8rem' }}>
+            Caps Lock is ON
+          </Alert>
+        )}
 
         <Button
           type="submit"

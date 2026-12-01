@@ -1,3 +1,4 @@
+import { useEffect, useRef } from 'react';
 import {
   Alert,
   Box,
@@ -7,11 +8,13 @@ import {
   Stack,
   Typography,
 } from '@mui/material';
+import CheckCircleIcon from '@mui/icons-material/CheckCircle';
 import SaveIcon from '@mui/icons-material/Save';
 import ArrowForwardIcon from '@mui/icons-material/ArrowForward';
 import RefreshIcon from '@mui/icons-material/Refresh';
 import type { FieldErrors, FieldValues } from 'react-hook-form';
 import { formatSavedTime } from './SectionCard';
+import LoadingState from '../common/LoadingState';
 
 interface SectionFormLayoutProps<T extends FieldValues> {
   title: string;
@@ -50,22 +53,40 @@ export default function SectionFormLayout<T extends FieldValues>({
   serverWarnings,
   children,
 }: SectionFormLayoutProps<T>) {
-  if (loading) {
-    return (
-      <Box sx={{ p: 4, display: 'flex', justifyContent: 'center' }}>
-        <CircularProgress />
-      </Box>
+  const formRef = useRef<HTMLFormElement | null>(null);
+  const errorKeys = Object.keys(errors);
+  const firstErrorKey = errorKeys[0];
+
+  // Move focus to the first invalid field when validation fails
+  useEffect(() => {
+    if (!firstErrorKey || !formRef.current) return;
+    const target = formRef.current.querySelector<HTMLElement>(
+      `[name="${CSS.escape(firstErrorKey)}"], [aria-invalid="true"]`,
     );
+    if (target && typeof target.focus === 'function') {
+      target.focus();
+    }
+  }, [firstErrorKey, errorBanner]);
+
+  if (loading) {
+    return <LoadingState variant="form" />;
   }
 
-  const errorKeys = Object.keys(errors);
-
   return (
-    <Box component="form" noValidate onSubmit={(e) => { e.preventDefault(); onSave(); }}>
+    <Box
+      ref={formRef}
+      component="form"
+      noValidate
+      onSubmit={(e) => {
+        e.preventDefault();
+        onSave();
+      }}
+    >
       {/* Concurrency Error Prompt */}
       {concurrencyError && (
         <Alert
           severity="warning"
+          role="alert"
           sx={{ mb: 2.5 }}
           action={
             <Button color="inherit" size="small" startIcon={<RefreshIcon />} onClick={onReload}>
@@ -79,14 +100,16 @@ export default function SectionFormLayout<T extends FieldValues>({
 
       {/* Validation / Generic Error Summary Alert */}
       {!concurrencyError && errorBanner && (
-        <Alert severity="error" sx={{ mb: 2.5 }}>
-          <Typography variant="body2" sx={{ fontWeight: 600 }}>{errorBanner}</Typography>
+        <Alert severity="error" role="alert" aria-live="assertive" sx={{ mb: 2.5 }}>
+          <Typography variant="body2" sx={{ fontWeight: 600 }}>
+            {errorBanner}
+          </Typography>
           {errorKeys.length > 0 && (
             <Box component="ul" sx={{ pl: 2, mb: 0, mt: 0.5 }}>
               {errorKeys.map((key) => (
                 <li key={key}>
                   <Typography variant="caption" color="error">
-                    {errors[key]?.message as string || key}
+                    {(errors[key]?.message as string) || key}
                   </Typography>
                 </li>
               ))}
@@ -109,7 +132,7 @@ export default function SectionFormLayout<T extends FieldValues>({
                 <li key={`${field}-${idx}`}>
                   <Typography variant="caption">{msg}</Typography>
                 </li>
-              ))
+              )),
             )}
           </Box>
         </Alert>
@@ -129,16 +152,34 @@ export default function SectionFormLayout<T extends FieldValues>({
           gap: 2,
         }}
       >
-        <Box>
+        <Box aria-live="polite">
           <Typography variant="caption" color="text.secondary" sx={{ display: 'block' }}>
             Last saved: {formatSavedTime(lastSavedAt)}
           </Typography>
           <Typography variant="caption" color="text.secondary">
-            <Box component="span" sx={{ color: 'error.main', fontWeight: 700 }}>*</Box> Mandatory fields
+            <Box component="span" sx={{ color: 'error.main', fontWeight: 700 }}>
+              *
+            </Box>{' '}
+            Mandatory fields
           </Typography>
           {isDirty && !isLocked && (
             <Typography variant="caption" sx={{ color: 'warning.main', fontWeight: 700, display: 'block' }}>
-              • Unsaved changes
+              &bull; Unsaved changes
+            </Typography>
+          )}
+          {saveSuccess && !isDirty && (
+            <Typography
+              variant="caption"
+              sx={{
+                color: 'success.main',
+                fontWeight: 700,
+                display: 'inline-flex',
+                alignItems: 'center',
+                gap: 0.5,
+                mt: 0.25,
+              }}
+            >
+              <CheckCircleIcon sx={{ fontSize: 14 }} /> Saved just now
             </Typography>
           )}
         </Box>
@@ -148,7 +189,15 @@ export default function SectionFormLayout<T extends FieldValues>({
             <Button
               type="button"
               variant="outlined"
-              startIcon={saving ? <CircularProgress size={16} /> : <SaveIcon />}
+              startIcon={
+                saving ? (
+                  <CircularProgress size={16} />
+                ) : saveSuccess && !isDirty ? (
+                  <CheckCircleIcon color="success" />
+                ) : (
+                  <SaveIcon />
+                )
+              }
               onClick={onSave}
               disabled={saving}
             >

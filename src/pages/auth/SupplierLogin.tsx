@@ -150,6 +150,7 @@ export default function SupplierLogin() {
 
   return (
     <AuthLayout
+      portal="supplier"
       heading="Supplier Sign In"
       subtitle="Use the Supplier ID and temporary password issued by Safari Hypermarket"
     >

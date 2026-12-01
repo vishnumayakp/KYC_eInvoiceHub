@@ -18,13 +18,10 @@ export const KpiCard: React.FC<KpiCardProps> = ({ label, value, icon, color = 'p
         overflow: 'hidden',
         borderLeft: 4,
         borderLeftColor: `${color}.main`,
-        transition: 'transform 200ms ease, box-shadow 200ms ease',
+        transition: 'transform 180ms ease, box-shadow 180ms ease, border-color 180ms ease',
         '&:hover': {
           transform: 'translateY(-2px)',
-          boxShadow: (theme) =>
-            theme.palette.mode === 'light'
-              ? '0 6px 20px rgba(0,0,0,0.06)'
-              : '0 6px 20px rgba(0,0,0,0.4)',
+          boxShadow: (theme) => theme.customTokens?.elevations?.raised ?? theme.shadows[2],
         },
       }}
     >
@@ -33,15 +30,20 @@ export const KpiCard: React.FC<KpiCardProps> = ({ label, value, icon, color = 'p
           display: 'flex',
           alignItems: 'center',
           justifyContent: 'space-between',
+          gap: 1.5,
           p: 2.5,
           '&:last-child': { pb: 2.5 },
         }}
       >
-        <Box>
-          <Typography variant="body2" color="text.secondary" sx={{ fontWeight: 500 }}>
+        <Box sx={{ minWidth: 0 }}>
+          <Typography variant="body2" color="text.secondary" sx={{ fontWeight: 600 }} noWrap>
             {label}
           </Typography>
-          <Typography variant="h4" sx={{ fontWeight: 700, mt: 0.5, color: 'text.primary' }}>
+          <Typography
+            variant="h3"
+            component="p"
+            sx={{ fontWeight: 800, mt: 0.5, color: 'text.primary', fontVariantNumeric: 'tabular-nums' }}
+          >
             {value}
           </Typography>
         </Box>
@@ -49,17 +51,15 @@ export const KpiCard: React.FC<KpiCardProps> = ({ label, value, icon, color = 'p
           sx={{
             width: 48,
             height: 48,
-            borderRadius: 2.5,
+            borderRadius: 2,
+            flexShrink: 0,
             display: 'flex',
             alignItems: 'center',
             justifyContent: 'center',
-            backgroundColor: (theme) =>
-              theme.palette.mode === 'light'
-                ? `${color}.light`
-                : `${color}.dark`,
-            color: '#FFFFFF',
-            opacity: 0.9,
+            bgcolor: `${color}.main`,
+            color: `${color}.contrastText`,
           }}
+          aria-hidden="true"
         >
           {icon}
         </Box>

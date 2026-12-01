@@ -49,13 +49,15 @@ export default function SupplierDashboard() {
     error,
     refresh,
     form,
-    status,
     sections,
     overallStatus,
     completionPercent,
     completedCount,
     totalSections,
     isLocked,
+    submissionReference,
+    submittedAt,
+    adminRemarks,
     firstIncompleteSection,
   } = useSupplierForm();
 
@@ -63,6 +65,12 @@ export default function SupplierDashboard() {
   const ctaLabel = getCtaLabel(isLocked, sections);
   const ctaTarget: SectionCode = isLocked ? 'HEADER' : firstIncompleteSection;
   const lastLogin = form?.lastLoginAt ? new Date(form.lastLoginAt).toLocaleString() : 'First session';
+  const formattedSubmittedAt = submittedAt
+    ? (() => {
+        const d = new Date(submittedAt);
+        return Number.isNaN(d.getTime()) ? submittedAt : d.toLocaleString();
+      })()
+    : null;
 
   return (
     <Box>
@@ -119,11 +127,25 @@ export default function SupplierDashboard() {
                   <Typography variant="body2" color="text.secondary" sx={{ mt: 0.5 }}>
                     Supplier ID: <strong>{form?.supplierCode}</strong> &bull; Last login: {lastLogin}
                   </Typography>
-                  <Stack direction="row" spacing={1} sx={{ mt: 1.5, alignItems: 'center' }}>
+                  <Stack direction="row" spacing={1} sx={{ mt: 1.5, alignItems: 'center', flexWrap: 'wrap', rowGap: 1 }}>
                     <Typography variant="caption" color="text.secondary">
                       Status
                     </Typography>
                     <StatusChip status={overallStatus} size="medium" />
+                    {submissionReference && (
+                      <Chip
+                        label={submissionReference}
+                        size="small"
+                        variant="outlined"
+                        data-testid="dashboard-submission-reference"
+                        sx={{ fontFamily: 'monospace', fontWeight: 700 }}
+                      />
+                    )}
+                    {formattedSubmittedAt && (
+                      <Typography variant="caption" color="text.secondary" data-testid="dashboard-submitted-at">
+                        Submitted {formattedSubmittedAt}
+                      </Typography>
+                    )}
                   </Stack>
                 </Box>
                 <ProgressRing percent={completionPercent} />
@@ -145,7 +167,7 @@ export default function SupplierDashboard() {
                   Additional information required
                 </Typography>
                 <Typography variant="body2">
-                  {status?.adminRemarks ?? 'Safari Hypermarket has requested more information. Please review and update your form.'}
+                  {adminRemarks ?? 'Safari Hypermarket has requested more information. Please review and update your form.'}
                 </Typography>
               </Alert>
             )}
@@ -154,7 +176,7 @@ export default function SupplierDashboard() {
             <Card variant="outlined" sx={{ mb: 3, borderRadius: 3 }}>
               <CardContent sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 2, flexWrap: 'wrap', p: { xs: 2.5, sm: 3 } }}>
                 <Box>
-                  <Typography variant="subtitle1" sx={{ fontWeight: 700 }}>
+                  <Typography variant="subtitle1" component="h2" sx={{ fontWeight: 700 }}>
                     Supplier KYC &amp; e-Invoicing Form
                   </Typography>
                   <Typography variant="body2" color="text.secondary">
@@ -193,7 +215,7 @@ export default function SupplierDashboard() {
                           <Chip size="small" icon={<Icon />} label={def.label} variant="outlined" sx={{ fontWeight: 700 }} />
                           <SectionStatusBadge status={info?.status ?? 'NotStarted'} />
                         </Box>
-                        <Typography variant="subtitle2" sx={{ fontWeight: 700 }}>
+                        <Typography variant="subtitle2" component="h3" sx={{ fontWeight: 700 }}>
                           {def.title}
                         </Typography>
                         <Typography variant="caption" color="text.secondary" sx={{ mt: 'auto', pt: 1 }}>

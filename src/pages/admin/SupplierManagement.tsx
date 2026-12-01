@@ -46,6 +46,7 @@ import LockResetIcon from '@mui/icons-material/LockReset';
 import SendIcon from '@mui/icons-material/Send';
 import BlockIcon from '@mui/icons-material/Block';
 import CheckCircleIcon from '@mui/icons-material/CheckCircle';
+import { Link as RouterLink } from 'react-router-dom';
 import PageHeader from '../../components/common/PageHeader';
 import StatusChip from '../../components/common/StatusChip';
 import EmptyState from '../../components/common/EmptyState';
@@ -537,13 +538,28 @@ export default function SupplierManagement() {
                           />
                         </TableCell>
                         <TableCell align="right">
-                          <IconButton
-                            size="small"
-                            onClick={(e) => handleOpenMenu(e, supplier)}
-                            aria-label={`Actions for ${supplier.supplierCode}`}
-                          >
-                            <MoreVertIcon fontSize="small" />
-                          </IconButton>
+                          <Stack direction="row" spacing={0.5} sx={{ justifyContent: 'flex-end', alignItems: 'center' }}>
+                            {['FormSubmitted', 'UnderAdminReview', 'AdditionalInformationRequired', 'Approved', 'Rejected'].includes(
+                              supplier.overallStatus,
+                            ) && (
+                              <Button
+                                component={RouterLink}
+                                to={`/admin/reviews/${supplier.supplierId}`}
+                                size="small"
+                                variant="outlined"
+                                data-testid={`supplier-review-shortcut-${supplier.supplierId}`}
+                              >
+                                Review
+                              </Button>
+                            )}
+                            <IconButton
+                              size="small"
+                              onClick={(e) => handleOpenMenu(e, supplier)}
+                              aria-label={`Actions for ${supplier.supplierCode}`}
+                            >
+                              <MoreVertIcon fontSize="small" />
+                            </IconButton>
+                          </Stack>
                         </TableCell>
                       </TableRow>
                     ))}

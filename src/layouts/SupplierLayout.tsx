@@ -22,6 +22,8 @@ import {
   TextField,
   Toolbar,
   Typography,
+  useMediaQuery,
+  useTheme,
 } from '@mui/material';
 import AssignmentIcon from '@mui/icons-material/Assignment';
 import DashboardIcon from '@mui/icons-material/Dashboard';
@@ -29,6 +31,9 @@ import LogoutIcon from '@mui/icons-material/Logout';
 import LockResetIcon from '@mui/icons-material/LockReset';
 import { Link as RouterLink, Outlet, useLocation, useNavigate } from 'react-router-dom';
 import ThemeToggle from '../components/common/ThemeToggle';
+import BrandLogo from '../components/common/BrandLogo';
+import PageFooter from '../components/common/PageFooter';
+import SkipToContent from '../components/common/SkipToContent';
 import { useAuth } from '../context/AuthContext';
 import { authService, type ApiError } from '../services/authService';
 
@@ -36,6 +41,8 @@ export default function SupplierLayout() {
   const { logout, supplierCode, username, isDefaultPassword } = useAuth();
   const navigate = useNavigate();
   const location = useLocation();
+  const theme = useTheme();
+  const isMobile = useMediaQuery(theme.breakpoints.down('sm'));
 
   const [anchorEl, setAnchorEl] = useState<null | HTMLElement>(null);
   const [changePwdOpen, setChangePwdOpen] = useState(false);
@@ -161,6 +168,7 @@ export default function SupplierLayout() {
         },
       }}
     >
+      <SkipToContent targetId="main-content" />
       <AppBar
         position="sticky"
         elevation={0}
@@ -175,32 +183,7 @@ export default function SupplierLayout() {
         <Container maxWidth="lg">
           <Toolbar disableGutters sx={{ justifyContent: 'space-between', py: 0.5 }}>
             {/* Brand Logo & Name */}
-            <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.5 }}>
-              <Box
-                sx={{
-                  width: 36,
-                  height: 36,
-                  borderRadius: 2,
-                  bgcolor: 'secondary.main',
-                  color: 'secondary.contrastText',
-                  display: 'flex',
-                  alignItems: 'center',
-                  justifyContent: 'center',
-                  fontWeight: 800,
-                  fontSize: '1.1rem',
-                }}
-              >
-                S
-              </Box>
-              <Box>
-                <Typography variant="subtitle1" sx={{ fontWeight: 800, lineHeight: 1.2 }}>
-                  SupplierKYC Connect
-                </Typography>
-                <Typography variant="caption" color="text.secondary">
-                  Safari Hypermarket LLC
-                </Typography>
-              </Box>
-            </Box>
+            <BrandLogo portal="supplier" />
 
             {/* Navigation Links - Hidden on minimal bar */}
             {!isMinimalBar && (
@@ -312,19 +295,20 @@ export default function SupplierLayout() {
         </Container>
       </AppBar>
 
-      <Container maxWidth="lg" sx={{ py: { xs: 3, md: 4 }, flexGrow: 1 }}>
+      <Container component="main" id="main-content" maxWidth="lg" sx={{ py: { xs: 2.5, md: 4 }, flexGrow: 1 }}>
         <Outlet />
       </Container>
 
-      {/* Footer line */}
-      <Box component="footer" sx={{ py: 2.5, textAlign: 'center', borderTop: 1, borderColor: 'divider', mt: 'auto' }}>
-        <Typography variant="caption" color="text.secondary">
-          Safari Hypermarket LLC &bull; Supplier KYC &amp; UAE e-Invoicing Portal
-        </Typography>
-      </Box>
+      <PageFooter />
 
       {/* Voluntary Change Password Dialog */}
-      <Dialog open={changePwdOpen} onClose={() => !pwdSubmitting && setChangePwdOpen(false)} maxWidth="xs" fullWidth>
+      <Dialog
+        open={changePwdOpen}
+        onClose={() => !pwdSubmitting && setChangePwdOpen(false)}
+        fullScreen={isMobile}
+        maxWidth="xs"
+        fullWidth
+      >
         <DialogTitle sx={{ fontWeight: 600 }}>Change Password</DialogTitle>
         <DialogContent>
           {pwdSuccess ? (

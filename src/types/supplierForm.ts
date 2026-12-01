@@ -1,3 +1,5 @@
+import type { CrossSectionIssueItem, MissingDocument, SubmissionReport } from './submission';
+
 export const SECTION_CODES = ['HEADER', 'A1', 'A2', 'A3', 'B', 'C', 'D', 'E', 'F', 'G', 'H'] as const;
 
 export type SectionCode = (typeof SECTION_CODES)[number];
@@ -37,6 +39,12 @@ export interface FormStatusResponse {
   missingSections: MissingSection[];
   sections: SectionInfo[];
   adminRemarks: string | null;
+  submissionReference?: string | null;
+  submittedAt?: string | null;
+  missingDocuments?: MissingDocument[];
+  crossSectionErrors?: CrossSectionIssueItem[];
+  warnings?: CrossSectionIssueItem[];
+  report?: SubmissionReport | null;
 }
 
 export interface FormSkeletonResponse {
@@ -47,6 +55,9 @@ export interface FormSkeletonResponse {
   recipientCustomer: string;
   overallStatus: OverallStatus;
   isLocked: boolean;
+  submissionReference?: string | null;
+  submittedAt?: string | null;
+  adminRemarks?: string | null;
   sections: SectionInfo[];
   data?: {
     declaration?: {

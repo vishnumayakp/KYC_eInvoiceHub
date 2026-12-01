@@ -1,13 +1,15 @@
 import { useRef, type KeyboardEvent } from 'react';
 import { Box, ButtonBase, Chip, Paper, Typography } from '@mui/material';
 import CheckCircleIcon from '@mui/icons-material/CheckCircle';
+import LockOutlinedIcon from '@mui/icons-material/LockOutlined';
 import RadioButtonUncheckedIcon from '@mui/icons-material/RadioButtonUnchecked';
 import SaveIcon from '@mui/icons-material/Save';
 import { FORM_SECTIONS } from '../../constants/formSections';
 import type { SectionCode, SectionInfo, SectionStatus } from '../../types/supplierForm';
 import { SECTION_STATUS_LABEL } from './SectionStatusBadge';
 
-export function StepStatusIcon({ status }: { status: SectionStatus }) {
+export function StepStatusIcon({ status, isLocked = false }: { status: SectionStatus; isLocked?: boolean }) {
+  if (isLocked) return <LockOutlinedIcon fontSize="small" color="action" aria-hidden data-testid="step-lock-icon" />;
   if (status === 'Completed') return <CheckCircleIcon fontSize="small" color="success" aria-hidden />;
   if (status === 'Saved') return <SaveIcon fontSize="small" color="info" aria-hidden />;
   return <RadioButtonUncheckedIcon fontSize="small" sx={{ color: 'text.disabled' }} aria-hidden />;
@@ -17,10 +19,11 @@ interface SectionNavProps {
   sections: SectionInfo[];
   activeSection: SectionCode;
   onSelect: (code: SectionCode) => void;
+  isLocked?: boolean;
 }
 
 /** Desktop: vertical stepper. Arrow keys / Home / End move between steps. */
-export function SectionStepper({ sections, activeSection, onSelect }: SectionNavProps) {
+export function SectionStepper({ sections, activeSection, onSelect, isLocked = false }: SectionNavProps) {
   const refs = useRef<Array<HTMLButtonElement | null>>([]);
   const statusOf = (code: SectionCode): SectionStatus => sections.find((s) => s.sectionCode === code)?.status ?? 'NotStarted';
 
@@ -69,7 +72,7 @@ export function SectionStepper({ sections, activeSection, onSelect }: SectionNav
                   '&.Mui-focusVisible': { outline: 2, outlineColor: 'primary.main', outlineStyle: 'solid', outlineOffset: 1 },
                 }}
               >
-                <StepStatusIcon status={status} />
+                <StepStatusIcon status={status} isLocked={isLocked} />
                 <Box sx={{ minWidth: 0 }}>
                   <Typography variant="caption" color="text.secondary" sx={{ fontWeight: 700, display: 'block', lineHeight: 1.2 }}>
                     {index + 1}. {def.label}
@@ -88,7 +91,7 @@ export function SectionStepper({ sections, activeSection, onSelect }: SectionNav
 }
 
 /** Mobile: horizontally scrollable chip bar. */
-export function MobileSectionSelector({ sections, activeSection, onSelect }: SectionNavProps) {
+export function MobileSectionSelector({ sections, activeSection, onSelect, isLocked = false }: SectionNavProps) {
   const statusOf = (code: SectionCode): SectionStatus => sections.find((s) => s.sectionCode === code)?.status ?? 'NotStarted';
   return (
     <Box
@@ -101,7 +104,7 @@ export function MobileSectionSelector({ sections, activeSection, onSelect }: Sec
         return (
           <Chip
             key={def.code}
-            icon={<StepStatusIcon status={statusOf(def.code)} />}
+            icon={<StepStatusIcon status={statusOf(def.code)} isLocked={isLocked} />}
             label={def.label}
             onClick={() => onSelect(def.code)}
             color={active ? 'primary' : 'default'}

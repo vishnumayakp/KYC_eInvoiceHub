@@ -1,14 +1,27 @@
 import { useEffect, useRef, useState } from 'react';
-import { Alert, Box, Button, Fade, Grid, Skeleton, Stack, useMediaQuery } from '@mui/material';
+import {
+  Alert,
+  Box,
+  Button,
+  Fade,
+  Grid,
+  Skeleton,
+  Snackbar,
+  Stack,
+  Typography,
+  useMediaQuery,
+} from '@mui/material';
 import ArrowBackIcon from '@mui/icons-material/ArrowBack';
 import ArrowForwardIcon from '@mui/icons-material/ArrowForward';
 import LockOutlinedIcon from '@mui/icons-material/LockOutlined';
 import RefreshIcon from '@mui/icons-material/Refresh';
-import ViewListIcon from '@mui/icons-material/ViewList';
 import ViewDayIcon from '@mui/icons-material/ViewDay';
+import ViewListIcon from '@mui/icons-material/ViewList';
 import { useLocation, useNavigate } from 'react-router-dom';
 import FormStickyHeader from '../../components/supplier-form/FormStickyHeader';
+import ReviewSubmitDialog from '../../components/supplier-form/ReviewSubmitDialog';
 import { MobileSectionSelector, SectionStepper } from '../../components/supplier-form/SectionNavigation';
+import SubmissionSuccessScreen from '../../components/supplier-form/SubmissionSuccessScreen';
 import UnsavedChangesDialog from '../../components/supplier-form/UnsavedChangesDialog';
 import FieldsPreview from '../../components/supplier-form/fields/FieldsPreview';
 import { SECTION_COMPONENTS } from '../../components/supplier-form/sections';
@@ -17,12 +30,49 @@ import { SupplierFormProvider } from '../../context/SupplierFormContext';
 import usePageTitle from '../../hooks/usePageTitle';
 import useSupplierForm from '../../hooks/useSupplierForm';
 import useUnsavedChangesGuard from '../../hooks/useUnsavedChangesGuard';
-import { isSectionCode, type SectionCode } from '../../types/supplierForm';
+import type { SubmitResponse } from '../../types/submission';
+import { isSectionCode, type OverallStatus, type SectionCode } from '../../types/supplierForm';
 
 const sectionFromHash = (hash: string): SectionCode | undefined => {
   const code = decodeURIComponent(hash.replace('#', '')).toUpperCase();
   return isSectionCode(code) ? code : undefined;
 };
+
+function formatSubmittedDate(iso: string | null): string | null {
+  if (!iso) return null;
+  const d = new Date(iso);
+  return Number.isNaN(d.getTime()) ? iso : d.toLocaleString();
+}
+
+export function buildLockedMessage(
+  overallStatus: OverallStatus,
+  submissionReference: string | null,
+  submittedAt: string | null,
+): string {
+  const dateText = formatSubmittedDate(submittedAt);
+  const hasRefOrDate = Boolean(submissionReference || dateText);
+
+  if (!hasRefOrDate) {
+    if (overallStatus === 'Approved') {
+      return 'Your form has been approved and is locked.';
+    }
+    if (overallStatus === 'Rejected') {
+      return 'Your submission has been closed and is locked.';
+    }
+    return 'Your form has been submitted and is locked while under review.';
+  }
+
+  const datePart = dateText ? `Your form was submitted on ${dateText}.` : 'Your form has been submitted.';
+  const refPart = submissionReference ? ` Reference ${submissionReference}.` : '';
+
+  if (overallStatus === 'Approved') {
+    return `${datePart}${refPart} Your submission has been approved and is locked.`;
+  }
+  if (overallStatus === 'Rejected') {
+    return `${datePart}${refPart} Your submission was not approved and is locked.`;
+  }
+  return `${datePart}${refPart} It is locked while under review.`;
+}
 
 /** The single unified supplier form: one page, one context, one header, sections inside. */
 export default function UnifiedSupplierFormPage() {
@@ -32,22 +82,69 @@ export default function UnifiedSupplierFormPage() {
   const hashSection = sectionFromHash(location.hash);
 
   const formState = useSupplierForm(hashSection);
-  const { loading, error, refresh, activeSection, setActiveSection, isLocked, sections, isDirty, setDirty } = formState;
+  const {
+    loading,
+    error,
+    refresh,
+    activeSection,
+    setActiveSection,
+    overallStatus,
+    isLocked,
+    isResubmission,
+    adminRemarks,
+    submissionReference,
+    submittedAt,
+    sections,
+    isDirty,
+    setDirty,
+    pendingFocusField,
+    clearPendingFocusField,
+  } = formState;
+
   const guard = useUnsavedChangesGuard(isDirty);
   const reduceMotion = useMediaQuery('(prefers-reduced-motion: reduce)');
   const contentRef = useRef<HTMLDivElement>(null);
   const [showAllSections, setShowAllSections] = useState(false);
+  const [submitDialogOpen, setSubmitDialogOpen] = useState(false);
+  const [submittedState, setSubmittedState] = useState<{
+    response: SubmitResponse;
+    wasResubmission: boolean;
+  } | null>(null);
+  const [conflictMessage, setConflictMessage] = useState<string | null>(null);
 
   // Follow external hash changes (e.g. dashboard card -> #E while already on the page).
   useEffect(() => {
     if (hashSection) setActiveSection(hashSection);
   }, [hashSection, setActiveSection]);
 
-  const goTo = (code: SectionCode) => {
-    if (code === activeSection) return;
+  // Best-effort focus on the first problem field after jumping from "What is missing?" or 400 report.
+  useEffect(() => {
+    if (!pendingFocusField) return;
+    const timer = window.setTimeout(() => {
+      const container = contentRef.current;
+      if (container) {
+        const escaped = pendingFocusField.replace(/"/g, '\\"');
+        const target =
+          container.querySelector<HTMLElement>(`[name="${escaped}"], [data-field="${escaped}"]`) ??
+          container.querySelector<HTMLElement>('[aria-invalid="true"], input:not([disabled]), textarea:not([disabled]), button:not([disabled])');
+        target?.focus();
+      }
+      clearPendingFocusField();
+    }, 120);
+    return () => window.clearTimeout(timer);
+  }, [activeSection, pendingFocusField, clearPendingFocusField]);
+
+  const goTo = (code: SectionCode, focusField?: string) => {
+    if (code === activeSection) {
+      if (focusField) {
+        formState.navigateToSection(code, focusField);
+      }
+      return;
+    }
     guard.confirmNavigation(() => {
       setDirty(false);
-      setActiveSection(code);
+      setShowAllSections(false);
+      formState.navigateToSection(code, focusField);
       navigate({ hash: code }, { replace: true });
       contentRef.current?.scrollIntoView?.({ behavior: reduceMotion ? 'auto' : 'smooth', block: 'start' });
     });
@@ -58,6 +155,19 @@ export default function UnifiedSupplierFormPage() {
   const next = index < FORM_SECTIONS.length - 1 ? FORM_SECTIONS[index + 1] : null;
   const ActiveSection = SECTION_COMPONENTS[activeSection];
   const showFieldsPreview = import.meta.env.DEV && new URLSearchParams(location.search).has('fieldsPreview');
+
+  if (submittedState) {
+    return (
+      <SubmissionSuccessScreen
+        submissionReference={submittedState.response.submissionReference}
+        submittedAt={submittedState.response.submittedAt}
+        wasResubmission={submittedState.wasResubmission}
+        supplierName={formState.form?.supplierName ?? formState.form?.username ?? 'Supplier'}
+        supplierCode={formState.form?.supplierCode ?? ''}
+        sections={sections}
+      />
+    );
+  }
 
   if (loading && !formState.form) {
     return (
@@ -92,22 +202,56 @@ export default function UnifiedSupplierFormPage() {
 
   return (
     <SupplierFormProvider value={formState}>
-      <FormStickyHeader />
+      <FormStickyHeader
+        onOpenSubmitDialog={() => setSubmitDialogOpen(true)}
+        onJumpToSection={goTo}
+      />
 
       {isLocked && (
-        <Alert severity="info" icon={<LockOutlinedIcon />} sx={{ mb: 3 }} data-testid="locked-alert">
-          Your form has been submitted and is locked while under review.
+        <Alert
+          severity={overallStatus === 'Approved' ? 'success' : overallStatus === 'Rejected' ? 'error' : 'info'}
+          icon={<LockOutlinedIcon />}
+          sx={{ mb: 3 }}
+          data-testid="locked-alert"
+        >
+          {buildLockedMessage(overallStatus, submissionReference, submittedAt)}
+        </Alert>
+      )}
+
+      {isResubmission && (
+        <Alert severity="warning" sx={{ mb: 3 }} data-testid="resubmission-banner">
+          <Typography variant="subtitle2" sx={{ fontWeight: 700, mb: 0.5 }}>
+            Additional information required
+          </Typography>
+          {adminRemarks && (
+            <Typography variant="body2" sx={{ mb: 0.5 }}>
+              {adminRemarks}
+            </Typography>
+          )}
+          <Typography variant="body2" color="text.secondary">
+            Update the sections below and resubmit.
+          </Typography>
         </Alert>
       )}
 
       <Box sx={{ display: { xs: 'block', md: 'none' }, mb: 2 }}>
-        <MobileSectionSelector sections={sections} activeSection={activeSection} onSelect={goTo} />
+        <MobileSectionSelector
+          sections={sections}
+          activeSection={activeSection}
+          onSelect={(code) => goTo(code)}
+          isLocked={isLocked}
+        />
       </Box>
 
       <Grid container spacing={3}>
         <Grid size={{ md: 4, lg: 3 }} sx={{ display: { xs: 'none', md: 'block' } }}>
           <Box sx={{ position: 'sticky', top: 'calc(var(--supplier-appbar-height, 64px) + 120px)' }}>
-            <SectionStepper sections={sections} activeSection={activeSection} onSelect={goTo} />
+            <SectionStepper
+              sections={sections}
+              activeSection={activeSection}
+              onSelect={(code) => goTo(code)}
+              isLocked={isLocked}
+            />
           </Box>
         </Grid>
 
@@ -169,7 +313,22 @@ export default function UnifiedSupplierFormPage() {
         </Grid>
       </Grid>
 
+      <ReviewSubmitDialog
+        open={submitDialogOpen}
+        onClose={() => setSubmitDialogOpen(false)}
+        onJumpToSection={goTo}
+        onSubmitted={(response, wasResub) => setSubmittedState({ response, wasResubmission: wasResub })}
+        onConflict={(msg) => setConflictMessage(msg)}
+      />
+
       <UnsavedChangesDialog open={guard.dialogOpen} onStay={guard.cancel} onDiscard={guard.confirmDiscard} />
+
+      <Snackbar
+        open={Boolean(conflictMessage)}
+        autoHideDuration={6000}
+        onClose={() => setConflictMessage(null)}
+        message={conflictMessage ?? ''}
+      />
     </SupplierFormProvider>
   );
 }
