@@ -13,6 +13,7 @@ import RouteProgressBar from '../../components/common/RouteProgressBar';
 import NotFoundPage from '../../pages/errors/NotFoundPage';
 import UnauthorizedPage from '../../pages/errors/UnauthorizedPage';
 import { AuthProvider } from '../../context/AuthContext';
+import { buildOfficialKycHtml } from '../../utils/kycPrintTemplate';
 
 // Import all non-test source files via Vite raw glob for hard-coded color scanning
 const sourceFiles = import.meta.glob<string>(
@@ -217,6 +218,46 @@ describe('Phase 12c: UI Polish, Shared Components, Contrast & No Hard-Coded Colo
     }
 
     expect(violations).toEqual([]);
+  });
+
+  it('Official Safari KYC print/download template includes Sections A-H, hides Section I for Supplier, and includes Section I for Admin', () => {
+    const baseData = {
+      supplierCode: 'SUP001',
+      supplierName: 'Al Noor <Trading> LLC',
+      submissionReference: 'KYC-2026-0001',
+      submittedAt: '2026-12-01T10:00:00Z',
+      header: {
+        supplierName: 'Al Noor <Trading> LLC',
+        dateSubmitted: '2026-12-01',
+        recipientCustomer: 'Safari Hypermarket LLC',
+        supplierReferenceCode: 'SUP001',
+        updatedAt: null,
+      },
+      sectionA1: null,
+      sectionA2: null,
+      sectionA3: null,
+      sectionB: null,
+      sectionC: null,
+      sectionD: null,
+      sectionE: null,
+      sectionF: null,
+      documents: [],
+      declaration: null,
+      sectionI: null,
+    };
+
+    const supplierHtml = buildOfficialKycHtml({ ...baseData, includeSectionI: false }, true);
+    expect(supplierHtml).toContain('SAFARI HYPERMARKET LLC');
+    expect(supplierHtml).toContain('SUPPLIER KYC &amp; UAE e-INVOICING');
+    expect(supplierHtml).toContain('SECTION A - SUPPLIER MASTER &amp; E-INVOICING INFORMATION');
+    expect(supplierHtml).toContain('SECTION H - SUPPLIER DECLARATION &amp; CONSENT');
+    expect(supplierHtml).toContain('Al Noor &lt;Trading&gt; LLC');
+    expect(supplierHtml).not.toContain('SECTION I - INTERNAL USE BY RECIPIENT');
+
+    const adminHtml = buildOfficialKycHtml({ ...baseData, includeSectionI: true }, false);
+    expect(adminHtml).toContain('SECTION I - INTERNAL USE BY RECIPIENT');
+    expect(adminHtml).toContain('FOR INTERNAL USE ONLY');
+    expect(adminHtml).toContain('Internal Review &amp; Approval');
   });
 
   it('All light and dark theme token pairs meet WCAG 2.1 AA contrast (>= 4.5:1)', () => {

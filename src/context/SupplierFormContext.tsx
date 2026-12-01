@@ -40,7 +40,11 @@ export function SupplierFormProvider({
     submissionReference: value.submissionReference ?? null,
     submittedAt: value.submittedAt ?? null,
     adminRemarks: value.adminRemarks ?? null,
-    isResubmission: value.isResubmission ?? value.overallStatus === 'AdditionalInformationRequired',
+    isResubmission:
+      value.isResubmission ??
+      (value.overallStatus === 'AdditionalInformationRequired' ||
+        value.overallStatus === 'FormSubmitted' ||
+        value.overallStatus === 'UnderAdminReview'),
     isSubmitting: value.isSubmitting ?? false,
     lastSubmitted: value.lastSubmitted ?? null,
     submit: value.submit ?? noopAsyncSubmit,

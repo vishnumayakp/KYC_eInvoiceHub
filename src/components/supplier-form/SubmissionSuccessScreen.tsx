@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import {
   Box,
   Button,
@@ -21,11 +21,19 @@ import { keyframes, useTheme } from '@mui/material/styles';
 import CheckIcon from '@mui/icons-material/Check';
 import ContentCopyIcon from '@mui/icons-material/ContentCopy';
 import DashboardOutlinedIcon from '@mui/icons-material/DashboardOutlined';
+import DownloadOutlinedIcon from '@mui/icons-material/DownloadOutlined';
+import EditOutlinedIcon from '@mui/icons-material/EditOutlined';
 import PrintOutlinedIcon from '@mui/icons-material/PrintOutlined';
 import { useNavigate } from 'react-router-dom';
 import { FORM_SECTIONS } from '../../constants/formSections';
 import usePageTitle from '../../hooks/usePageTitle';
 import type { SectionInfo } from '../../types/supplierForm';
+import {
+  downloadKycDocument,
+  loadSupplierPrintData,
+  printKycDocument,
+  type KycPrintData,
+} from '../../utils/kycPrintTemplate';
 
 const drawCircle = keyframes`
   from { stroke-dashoffset: 166; }
@@ -59,6 +67,7 @@ interface SubmissionSuccessScreenProps {
   supplierName: string;
   supplierCode: string;
   sections: SectionInfo[];
+  onEditForm?: () => void;
 }
 
 export default function SubmissionSuccessScreen({
@@ -68,12 +77,34 @@ export default function SubmissionSuccessScreen({
   supplierName,
   supplierCode,
   sections,
+  onEditForm,
 }: SubmissionSuccessScreenProps) {
   usePageTitle('Submitted');
   const theme = useTheme();
   const navigate = useNavigate();
   const reduceMotion = useMediaQuery('(prefers-reduced-motion: reduce)');
   const [copied, setCopied] = useState(false);
+  const [printData, setPrintData] = useState<KycPrintData | null>(null);
+  const [exporting, setExporting] = useState(false);
+
+  useEffect(() => {
+    let active = true;
+    void loadSupplierPrintData({
+      supplierCode,
+      supplierName,
+      submittedAt,
+      submissionReference,
+    })
+      .then((d) => {
+        if (active && (d.header || d.sectionA1 || d.declaration)) {
+          setPrintData(d);
+        }
+      })
+      .catch(() => {});
+    return () => {
+      active = false;
+    };
+  }, [supplierCode, supplierName, submittedAt, submissionReference]);
 
   const formattedDate = (() => {
     const d = new Date(submittedAt);
@@ -93,7 +124,28 @@ export default function SubmissionSuccessScreen({
   };
 
   const handlePrint = () => {
+    if (printData) {
+      printKycDocument(printData);
+      return;
+    }
     window.print();
+  };
+
+  const handleDownload = async () => {
+    setExporting(true);
+    try {
+      const data =
+        printData ??
+        (await loadSupplierPrintData({
+          supplierCode,
+          supplierName,
+          submittedAt,
+          submissionReference,
+        }));
+      downloadKycDocument(data);
+    } finally {
+      setExporting(false);
+    }
   };
 
   return (
@@ -255,6 +307,17 @@ export default function SubmissionSuccessScreen({
             >
               Go to Dashboard
             </Button>
+            {onEditForm && (
+              <Button
+                variant="outlined"
+                size="large"
+                startIcon={<EditOutlinedIcon />}
+                onClick={onEditForm}
+                data-testid="edit-submitted-form-btn"
+              >
+                Edit Form
+              </Button>
+            )}
             <Button
               variant="outlined"
               size="large"
@@ -263,6 +326,16 @@ export default function SubmissionSuccessScreen({
               data-testid="print-summary-btn"
             >
               Print summary
+            </Button>
+            <Button
+              variant="outlined"
+              size="large"
+              startIcon={<DownloadOutlinedIcon />}
+              onClick={() => void handleDownload()}
+              disabled={exporting}
+              data-testid="download-form-btn"
+            >
+              {exporting ? 'Preparing...' : 'Download form'}
             </Button>
           </Stack>
         </CardContent>

@@ -25,6 +25,7 @@ import ErrorOutlineIcon from '@mui/icons-material/Error';
 import HistoryIcon from '@mui/icons-material/History';
 import InfoOutlinedIcon from '@mui/icons-material/InfoOutlined';
 import PrintOutlinedIcon from '@mui/icons-material/PrintOutlined';
+import DownloadOutlinedIcon from '@mui/icons-material/DownloadOutlined';
 import RefreshIcon from '@mui/icons-material/Refresh';
 import ReportProblemOutlinedIcon from '@mui/icons-material/WarningAmber';
 import RequestQuoteOutlinedIcon from '@mui/icons-material/RateReview';
@@ -52,6 +53,11 @@ import SectionIFormTab from '../../components/admin/review/SectionIFormTab';
 import UnsavedChangesDialog from '../../components/supplier-form/UnsavedChangesDialog';
 import { useAuth } from '../../context/AuthContext';
 import useDossier from '../../hooks/useDossier';
+import {
+  downloadKycDocument,
+  loadAdminDossierPrintData,
+  printKycDocument,
+} from '../../utils/kycPrintTemplate';
 import usePageTitle from '../../hooks/usePageTitle';
 import useUnsavedChangesGuard from '../../hooks/useUnsavedChangesGuard';
 import { adminVerificationService } from '../../services/adminVerificationService';
@@ -275,15 +281,33 @@ export default function VerificationDetailPage() {
           </Box>
 
           <Stack direction="row" spacing={1} className="no-print" sx={{ flexWrap: 'wrap', rowGap: 1 }}>
-            <Tooltip title="Print dossier summary">
+            <Tooltip title="Print official Safari KYC dossier (includes Section I)">
               <Button
                 size="small"
                 variant="outlined"
                 color="inherit"
                 startIcon={<PrintOutlinedIcon />}
-                onClick={() => window.print()}
+                onClick={() => {
+                  void loadAdminDossierPrintData(dossier).then((data) => printKycDocument(data));
+                }}
+                data-testid="dossier-print-btn"
               >
                 Print
+              </Button>
+            </Tooltip>
+
+            <Tooltip title="Download official Safari KYC dossier (HTML / Save as PDF)">
+              <Button
+                size="small"
+                variant="outlined"
+                color="inherit"
+                startIcon={<DownloadOutlinedIcon />}
+                onClick={() => {
+                  void loadAdminDossierPrintData(dossier).then((data) => downloadKycDocument(data));
+                }}
+                data-testid="dossier-download-btn"
+              >
+                Download
               </Button>
             </Tooltip>
 

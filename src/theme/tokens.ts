@@ -158,3 +158,23 @@ export const FONT_FAMILY_SYSTEM =
   'system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif';
 
 export const APP_VERSION = '1.0.0';
+
+/**
+ * Official Safari Hypermarket LLC print & downloadable PDF/HTML template colors.
+ * Kept in tokens.ts so all raw color literals remain centralized in one file.
+ */
+export const PRINT_TEMPLATE_TOKENS = {
+  brandCoral: '#C8645B',
+  navyBanner: '#1B365D',
+  tableHeader: '#1F4E79',
+  subsectionText: '#1F4E79',
+  internalAlert: '#B71C1C',
+  border: '#2D3748',
+  lineRule: '#4B5563',
+  text: '#111827',
+  muted: '#4B5563',
+  paper: '#FFFFFF',
+  white: '#FFFFFF',
+  toolbarBg: '#F1F5F9',
+} as const;
+

@@ -49,7 +49,7 @@ export interface UseSupplierFormResult {
   setDirty: (dirty: boolean) => void;
 }
 
-const LOCKED: readonly OverallStatus[] = ['FormSubmitted', 'UnderAdminReview', 'Approved', 'Rejected'];
+const LOCKED: readonly OverallStatus[] = ['Approved', 'Rejected'];
 
 function synthesizeReport(
   status: FormStatusResponse | null,
@@ -139,7 +139,10 @@ export function useSupplierForm(initialSection?: SectionCode): UseSupplierFormRe
 
   const overallStatus: OverallStatus = status?.overallStatus ?? form?.overallStatus ?? 'Draft';
   const isLocked = form?.isLocked ?? LOCKED.includes(overallStatus);
-  const isResubmission = overallStatus === 'AdditionalInformationRequired';
+  const isResubmission =
+    overallStatus === 'AdditionalInformationRequired' ||
+    overallStatus === 'FormSubmitted' ||
+    overallStatus === 'UnderAdminReview';
 
   const report = useMemo<SubmissionReport | null>(
     () => reportOverride ?? synthesizeReport(status, sections),

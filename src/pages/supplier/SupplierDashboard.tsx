@@ -28,10 +28,17 @@ import { formatSavedTime } from '../../components/supplier-form/SectionCard';
 import { FORM_SECTIONS } from '../../constants/formSections';
 import usePageTitle from '../../hooks/usePageTitle';
 import useSupplierForm from '../../hooks/useSupplierForm';
-import type { SectionCode, SectionInfo } from '../../types/supplierForm';
+import type { OverallStatus, SectionCode, SectionInfo } from '../../types/supplierForm';
 
-export const getCtaLabel = (isLocked: boolean, sections: SectionInfo[]): string => {
+export const getCtaLabel = (
+  isLocked: boolean,
+  sections: SectionInfo[],
+  overallStatus?: OverallStatus,
+): string => {
   if (isLocked) return 'View Submitted Form';
+  if (overallStatus === 'FormSubmitted' || overallStatus === 'UnderAdminReview') {
+    return 'Edit Submitted Form';
+  }
   return sections.every((s) => s.status === 'NotStarted') ? 'Start Filling Form' : 'Continue Filling Form';
 };
 
@@ -62,8 +69,11 @@ export default function SupplierDashboard() {
   } = useSupplierForm();
 
   const openSection = (code: SectionCode) => navigate(`/supplier/form#${code}`);
-  const ctaLabel = getCtaLabel(isLocked, sections);
-  const ctaTarget: SectionCode = isLocked ? 'HEADER' : firstIncompleteSection;
+  const ctaLabel = getCtaLabel(isLocked, sections, overallStatus);
+  const ctaTarget: SectionCode =
+    isLocked || overallStatus === 'FormSubmitted' || overallStatus === 'UnderAdminReview'
+      ? 'HEADER'
+      : firstIncompleteSection;
   const lastLogin = form?.lastLoginAt ? new Date(form.lastLoginAt).toLocaleString() : 'First session';
   const formattedSubmittedAt = submittedAt
     ? (() => {

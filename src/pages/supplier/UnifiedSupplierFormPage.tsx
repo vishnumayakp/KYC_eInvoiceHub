@@ -14,6 +14,8 @@ import {
 import ArrowBackIcon from '@mui/icons-material/ArrowBack';
 import ArrowForwardIcon from '@mui/icons-material/ArrowForward';
 import LockOutlinedIcon from '@mui/icons-material/LockOutlined';
+import PrintOutlinedIcon from '@mui/icons-material/PrintOutlined';
+import DownloadOutlinedIcon from '@mui/icons-material/DownloadOutlined';
 import RefreshIcon from '@mui/icons-material/Refresh';
 import ViewDayIcon from '@mui/icons-material/ViewDay';
 import ViewListIcon from '@mui/icons-material/ViewList';
@@ -22,6 +24,11 @@ import FormStickyHeader from '../../components/supplier-form/FormStickyHeader';
 import ReviewSubmitDialog from '../../components/supplier-form/ReviewSubmitDialog';
 import { MobileSectionSelector, SectionStepper } from '../../components/supplier-form/SectionNavigation';
 import SubmissionSuccessScreen from '../../components/supplier-form/SubmissionSuccessScreen';
+import {
+  downloadKycDocument,
+  loadSupplierPrintData,
+  printKycDocument,
+} from '../../utils/kycPrintTemplate';
 import UnsavedChangesDialog from '../../components/supplier-form/UnsavedChangesDialog';
 import FieldsPreview from '../../components/supplier-form/fields/FieldsPreview';
 import { SECTION_COMPONENTS } from '../../components/supplier-form/sections';
@@ -90,7 +97,6 @@ export default function UnifiedSupplierFormPage() {
     setActiveSection,
     overallStatus,
     isLocked,
-    isResubmission,
     adminRemarks,
     submissionReference,
     submittedAt,
@@ -165,6 +171,7 @@ export default function UnifiedSupplierFormPage() {
         supplierName={formState.form?.supplierName ?? formState.form?.username ?? 'Supplier'}
         supplierCode={formState.form?.supplierCode ?? ''}
         sections={sections}
+        onEditForm={() => setSubmittedState(null)}
       />
     );
   }
@@ -213,12 +220,95 @@ export default function UnifiedSupplierFormPage() {
           icon={<LockOutlinedIcon />}
           sx={{ mb: 3 }}
           data-testid="locked-alert"
+          action={
+            <Box sx={{ display: 'flex', gap: 1, flexWrap: 'wrap' }}>
+              <Button
+                color="inherit"
+                size="small"
+                variant="outlined"
+                startIcon={<PrintOutlinedIcon />}
+                onClick={() => {
+                  void loadSupplierPrintData({
+                    supplierCode: formState.form?.supplierCode ?? '',
+                    supplierName: formState.form?.supplierName ?? formState.form?.username ?? 'Supplier',
+                    submittedAt,
+                    submissionReference,
+                  }).then((data) => printKycDocument(data));
+                }}
+              >
+                Print Form
+              </Button>
+              <Button
+                color="inherit"
+                size="small"
+                variant="outlined"
+                startIcon={<DownloadOutlinedIcon />}
+                onClick={() => {
+                  void loadSupplierPrintData({
+                    supplierCode: formState.form?.supplierCode ?? '',
+                    supplierName: formState.form?.supplierName ?? formState.form?.username ?? 'Supplier',
+                    submittedAt,
+                    submissionReference,
+                  }).then((data) => downloadKycDocument(data));
+                }}
+              >
+                Download Form
+              </Button>
+            </Box>
+          }
         >
           {buildLockedMessage(overallStatus, submissionReference, submittedAt)}
         </Alert>
       )}
 
-      {isResubmission && (
+      {!isLocked && (overallStatus === 'FormSubmitted' || overallStatus === 'UnderAdminReview') && (
+        <Alert
+          severity="info"
+          sx={{ mb: 3 }}
+          data-testid="submitted-editable-banner"
+          action={
+            <Box sx={{ display: 'flex', gap: 1, flexWrap: 'wrap' }}>
+              <Button
+                color="inherit"
+                size="small"
+                variant="outlined"
+                startIcon={<PrintOutlinedIcon />}
+                onClick={() => {
+                  void loadSupplierPrintData({
+                    supplierCode: formState.form?.supplierCode ?? '',
+                    supplierName: formState.form?.supplierName ?? formState.form?.username ?? 'Supplier',
+                    submittedAt,
+                    submissionReference,
+                  }).then((data) => printKycDocument(data));
+                }}
+              >
+                Print Form
+              </Button>
+              <Button
+                color="inherit"
+                size="small"
+                variant="outlined"
+                startIcon={<DownloadOutlinedIcon />}
+                onClick={() => {
+                  void loadSupplierPrintData({
+                    supplierCode: formState.form?.supplierCode ?? '',
+                    supplierName: formState.form?.supplierName ?? formState.form?.username ?? 'Supplier',
+                    submittedAt,
+                    submissionReference,
+                  }).then((data) => downloadKycDocument(data));
+                }}
+              >
+                Download Form
+              </Button>
+            </Box>
+          }
+        >
+          {buildLockedMessage(overallStatus, submissionReference, submittedAt)} You can still edit any section and click{' '}
+          <strong>Resubmit Form</strong> until Safari Hypermarket approves or rejects your application.
+        </Alert>
+      )}
+
+      {overallStatus === 'AdditionalInformationRequired' && (
         <Alert severity="warning" sx={{ mb: 3 }} data-testid="resubmission-banner">
           <Typography variant="subtitle2" sx={{ fontWeight: 700, mb: 0.5 }}>
             Additional information required
