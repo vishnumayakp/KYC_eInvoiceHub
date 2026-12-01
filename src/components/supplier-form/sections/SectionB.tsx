@@ -8,12 +8,12 @@ import SectionFormLayout from '../SectionFormLayout';
 import { FormTextField } from '../fields/FormFields';
 
 const REPRESENTATIVE_ROLES = [
-  { roleType: 'CompanyHeadCeo', label: '1. Authorized Company Head / CEO of the Company', isMandatory: true },
-  { roleType: 'SalesManager', label: '2. Sales Manager', isMandatory: true },
-  { roleType: 'SalesSupervisor', label: '3. Sales Supervisor', isMandatory: true },
-  { roleType: 'SalesMan', label: '4. Sales Man', isMandatory: true },
-  { roleType: 'PoPurchase', label: '5. PO & Purchase', isMandatory: false },
-  { roleType: 'AccountsDepartment', label: '6. Accounts Department', isMandatory: false },
+  { roleType: 'CompanyHeadCeo', label: '1. Authorized Company Head / CEO of the Company', isMandatory: true, emailOnly: false },
+  { roleType: 'SalesManager', label: '2. Sales Manager', isMandatory: true, emailOnly: false },
+  { roleType: 'SalesSupervisor', label: '3. Sales Supervisor', isMandatory: true, emailOnly: false },
+  { roleType: 'SalesMan', label: '4. Sales Man', isMandatory: true, emailOnly: false },
+  { roleType: 'PoPurchase', label: '5. PO & Purchase', isMandatory: false, emailOnly: true },
+  { roleType: 'AccountsDepartment', label: '6. Accounts Department', isMandatory: false, emailOnly: true },
 ];
 
 export default function SectionB() {
@@ -113,17 +113,19 @@ export default function SectionB() {
                     />
                   </Box>
                   <Grid container spacing={2}>
-                    <Grid size={{ xs: 12, md: 4 }}>
-                      <FormTextField
-                        control={control}
-                        name={`representatives.${index}.name`}
-                        label="Full Name"
-                        required={role.isMandatory}
-                        readOnly={isLocked}
-                        maxLength={200}
-                      />
-                    </Grid>
-                    <Grid size={{ xs: 12, md: 4 }}>
+                    {!role.emailOnly && (
+                      <Grid size={{ xs: 12, md: 4 }}>
+                        <FormTextField
+                          control={control}
+                          name={`representatives.${index}.name`}
+                          label="Full Name"
+                          required={role.isMandatory}
+                          readOnly={isLocked}
+                          maxLength={200}
+                        />
+                      </Grid>
+                    )}
+                    <Grid size={{ xs: 12, md: role.emailOnly ? 6 : 4 }}>
                       <FormTextField
                         control={control}
                         name={`representatives.${index}.email`}
@@ -134,18 +136,20 @@ export default function SectionB() {
                         maxLength={200}
                       />
                     </Grid>
-                    <Grid size={{ xs: 12, md: 4 }}>
-                      <FormTextField
-                        control={control}
-                        name={`representatives.${index}.phone`}
-                        label="Phone / Mobile Number"
-                        type="tel"
-                        required={role.isMandatory}
-                        readOnly={isLocked}
-                        maxLength={20}
-                        helperText="e.g. +971 50 123 4567"
-                      />
-                    </Grid>
+                    {!role.emailOnly && (
+                      <Grid size={{ xs: 12, md: 4 }}>
+                        <FormTextField
+                          control={control}
+                          name={`representatives.${index}.phone`}
+                          label="Phone / Mobile Number"
+                          type="tel"
+                          required={role.isMandatory}
+                          readOnly={isLocked}
+                          maxLength={20}
+                          helperText="e.g. +971 50 123 4567"
+                        />
+                      </Grid>
+                    )}
                   </Grid>
                 </CardContent>
               </Card>

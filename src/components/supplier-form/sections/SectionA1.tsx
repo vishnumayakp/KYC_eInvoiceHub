@@ -1,13 +1,16 @@
-import { Collapse, Divider, Grid, Typography } from '@mui/material';
-import { useWatch } from 'react-hook-form';
+import { Divider, Grid, Typography } from '@mui/material';
 import { useSectionForm } from '../../../hooks/useSectionForm';
 import { sectionA1Schema, type SectionA1FormValues } from '../../../types/sections/sectionA';
 import { supplierSectionService } from '../../../services/supplierSectionService';
 import { useSupplierFormContext } from '../../../context/SupplierFormContext';
-import { LEGAL_FORMS } from '../../../constants/referenceData';
 import SectionCard from '../SectionCard';
 import SectionFormLayout from '../SectionFormLayout';
-import { FormDateField, FormSelectField, FormTextField, FormYesNoField } from '../fields/FormFields';
+import { FormDateField, FormTextField } from '../fields/FormFields';
+
+function toDateInputValue(iso?: string | null): string {
+  if (!iso) return '';
+  return iso.includes('T') ? iso.split('T')[0] : iso;
+}
 
 export default function SectionA1() {
   const { sections, setActiveSection } = useSupplierFormContext();
@@ -50,13 +53,30 @@ export default function SectionA1() {
       generalEmailAddress: '',
       updatedAt: null,
     },
-    loadFn: supplierSectionService.getSectionA1,
-    saveFn: supplierSectionService.saveSectionA1,
+    loadFn: async () => {
+      const data = await supplierSectionService.getSectionA1();
+      return {
+        ...data,
+        licenceIssueDate: toDateInputValue(data.licenceIssueDate),
+        licenceExpiryDate: toDateInputValue(data.licenceExpiryDate),
+      };
+    },
+    saveFn: async (data) => {
+      const hasTradingName = Boolean(data.tradingName?.trim());
+      const hasVatTrn = Boolean(data.vatRegistrationNumber?.trim());
+      const saved = await supplierSectionService.saveSectionA1({
+        ...data,
+        tradingNameDiffers: hasTradingName,
+        isVatRegistered: hasVatTrn,
+      });
+      return {
+        ...saved,
+        licenceIssueDate: toDateInputValue(saved.licenceIssueDate),
+        licenceExpiryDate: toDateInputValue(saved.licenceExpiryDate),
+      };
+    },
     onSuccessNext: () => setActiveSection('A2'),
   });
-
-  const tradingDiffers = useWatch({ control, name: 'tradingNameDiffers' });
-  const isVatRegistered = useWatch({ control, name: 'isVatRegistered' });
 
   return (
     <SectionCard
@@ -88,38 +108,35 @@ export default function SectionA1() {
         </Typography>
         <Grid container spacing={2}>
           <Grid size={{ xs: 12, md: 6 }}>
-            <FormTextField control={control} name="legalName" label="Legal Name" required readOnly={isLocked} maxLength={250} />
+            <FormTextField
+              control={control}
+              name="legalName"
+              label="Legal Name"
+              required
+              readOnly={isLocked}
+              maxLength={250}
+            />
           </Grid>
           <Grid size={{ xs: 12, md: 6 }}>
-            <FormSelectField
+            <FormTextField
+              control={control}
+              name="tradingName"
+              label="Trading Name (Conditional)"
+              readOnly={isLocked}
+              maxLength={250}
+              helperText="Complete if trading name differs from Legal Name"
+            />
+          </Grid>
+          <Grid size={{ xs: 12, md: 6 }}>
+            <FormTextField
               control={control}
               name="legalForm"
               label="Legal Form"
               required
               readOnly={isLocked}
-              options={LEGAL_FORMS.map((f) => ({ value: f, label: f }))}
+              maxLength={100}
+              helperText="e.g., LLC, Sole Proprietorship, Free Zone Company (FZ-LLC)"
             />
-          </Grid>
-          <Grid size={{ xs: 12, md: 6 }}>
-            <FormYesNoField
-              control={control}
-              name="tradingNameDiffers"
-              label="Trading name differs from legal name?"
-              readOnly={isLocked}
-            />
-          </Grid>
-          <Grid size={{ xs: 12, md: 6 }}>
-            <Collapse in={tradingDiffers} unmountOnExit>
-              <FormTextField
-                control={control}
-                name="tradingName"
-                label="Trading Name / DBA"
-                required={tradingDiffers}
-                readOnly={isLocked}
-                maxLength={250}
-                helperText="Provide the commercial trading name"
-              />
-            </Collapse>
           </Grid>
           <Grid size={{ xs: 12, md: 6 }}>
             <FormTextField
@@ -153,20 +170,32 @@ export default function SectionA1() {
             />
           </Grid>
           <Grid size={{ xs: 12, md: 6 }}>
-            <FormTextField
+            <FormDateField
               control={control}
-              name="certificateOfIncorporationNumber"
-              label="Certificate of Incorporation Number (where applicable)"
+              name="licenceIssueDate"
+              label="Licence Issue Date"
+              required
               readOnly={isLocked}
-              maxLength={100}
-              helperText="Optional for incorporated entities"
             />
           </Grid>
           <Grid size={{ xs: 12, md: 6 }}>
-            <FormDateField control={control} name="licenceIssueDate" label="Licence Issue Date" required readOnly={isLocked} />
+            <FormDateField
+              control={control}
+              name="licenceExpiryDate"
+              label="Licence Expiry Date"
+              required
+              readOnly={isLocked}
+            />
           </Grid>
           <Grid size={{ xs: 12, md: 6 }}>
-            <FormDateField control={control} name="licenceExpiryDate" label="Licence Expiry Date" required readOnly={isLocked} />
+            <FormTextField
+              control={control}
+              name="certificateOfIncorporationNumber"
+              label="Certificate of Incorporation Number, where applicable"
+              readOnly={isLocked}
+              maxLength={100}
+              helperText="Conditional — complete where applicable"
+            />
           </Grid>
         </Grid>
 
@@ -180,30 +209,32 @@ export default function SectionA1() {
             <FormTextField
               control={control}
               name="corporateTaxNumber"
-              label="Corporate Tax Registration / TIN"
+              label="Corporate Tax Registration / Tax Identification Number"
               required
               readOnly={isLocked}
               maxLength={100}
             />
           </Grid>
           <Grid size={{ xs: 12, md: 6 }}>
-            <FormYesNoField control={control} name="isVatRegistered" label="VAT Registered?" required readOnly={isLocked} />
+            <FormTextField
+              control={control}
+              name="vatRegistrationNumber"
+              label="VAT Registration Number / TRN, where applicable"
+              readOnly={isLocked}
+              maxLength={50}
+              helperText="Mandatory where applicable (UAE 15-digit Tax Registration Number)"
+            />
           </Grid>
           <Grid size={{ xs: 12, md: 6 }}>
-            <Collapse in={isVatRegistered} unmountOnExit>
-              <FormTextField
-                control={control}
-                name="vatRegistrationNumber"
-                label="VAT Registration Number / TRN"
-                required={isVatRegistered}
-                readOnly={isLocked}
-                maxLength={50}
-                helperText="UAE 15-digit Tax Registration Number"
-              />
-            </Collapse>
-          </Grid>
-          <Grid size={{ xs: 12, md: 6 }}>
-            <FormTextField control={control} name="website" label="Website URL" required readOnly={isLocked} maxLength={250} />
+            <FormTextField
+              control={control}
+              name="website"
+              label="Website"
+              required
+              readOnly={isLocked}
+              maxLength={250}
+              helperText="e.g., https://www.company.ae"
+            />
           </Grid>
         </Grid>
 
@@ -225,7 +256,15 @@ export default function SectionA1() {
             />
           </Grid>
           <Grid size={{ xs: 12, md: 6 }}>
-            <FormTextField control={control} name="generalEmailAddress" label="General Email Address" required readOnly={isLocked} maxLength={200} type="email" />
+            <FormTextField
+              control={control}
+              name="generalEmailAddress"
+              label="General Email Address"
+              required
+              readOnly={isLocked}
+              maxLength={200}
+              type="email"
+            />
           </Grid>
         </Grid>
       </SectionFormLayout>

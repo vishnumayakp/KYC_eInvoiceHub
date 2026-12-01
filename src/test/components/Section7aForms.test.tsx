@@ -173,7 +173,7 @@ describe('Phase 7a: Section Form Components', () => {
   });
 
   describe('SectionA1 - Legal Information', () => {
-    it('reveals trading name only when tradingNameDiffers is true', async () => {
+    it('renders Legal Form as a text input and Trading Name directly without a differs toggle', async () => {
       vi.mocked(supplierSectionService.getSectionA1).mockResolvedValue({
         legalName: 'Acme Trading LLC',
         tradingNameDiffers: false,
@@ -200,25 +200,22 @@ describe('Phase 7a: Section Form Components', () => {
         expect(screen.getByLabelText(/Legal Name/i)).toHaveValue('Acme Trading LLC');
       });
 
-      expect(screen.queryByLabelText(/Trading Name /i)).not.toBeInTheDocument();
+      // Legal Form is a normal text input, not a select dropdown
+      const legalFormInput = screen.getByLabelText(/Legal Form/i);
+      expect(legalFormInput.tagName).toBe('INPUT');
+      expect(legalFormInput).toHaveValue('Limited Liability Company (LLC)');
 
-      // Find tradingNameDiffers "Yes" radio
-      const radioGroups = screen.getAllByRole('radiogroup');
-      const diffTradingRadios = radioGroups[0].querySelectorAll('input[type="radio"]');
-      // Yes radio
-      fireEvent.click(diffTradingRadios[0]);
-
-      await waitFor(() => {
-        expect(screen.getByLabelText(/Trading Name /i)).toBeInTheDocument();
-      });
+      // Trading Name is directly visible without any Yes/No radio toggles
+      expect(screen.queryByRole('radiogroup')).not.toBeInTheDocument();
+      expect(screen.getByLabelText(/Trading Name/i)).toBeInTheDocument();
     });
 
-    it('reveals tax registration number only when VAT registered is true', async () => {
+    it('renders VAT Registration Number / TRN, where applicable directly as a visible field', async () => {
       vi.mocked(supplierSectionService.getSectionA1).mockResolvedValue({
         legalName: 'Acme Trading LLC',
         tradingNameDiffers: false,
         tradingName: '',
-        legalForm: 'Limited Liability Company (LLC)',
+        legalForm: 'LLC',
         countryOfIncorporation: 'AE',
         tradeLicenceNumber: 'TL-12345',
         licenceIssuingAuthority: 'DED',
@@ -240,16 +237,7 @@ describe('Phase 7a: Section Form Components', () => {
         expect(screen.getByLabelText(/Legal Name/i)).toHaveValue('Acme Trading LLC');
       });
 
-      expect(screen.queryByLabelText(/VAT Registration Number \/ TRN/i)).not.toBeInTheDocument();
-
-      const radioGroups = screen.getAllByRole('radiogroup');
-      // 2nd radio group is VAT registered
-      const vatRadios = radioGroups[1].querySelectorAll('input[type="radio"]');
-      fireEvent.click(vatRadios[0]); // Yes
-
-      await waitFor(() => {
-        expect(screen.getByLabelText(/VAT Registration Number \/ TRN/i)).toBeInTheDocument();
-      });
+      expect(screen.getByLabelText(/VAT Registration Number \/ TRN, where applicable/i)).toBeInTheDocument();
     });
   });
 

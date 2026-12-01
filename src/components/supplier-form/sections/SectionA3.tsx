@@ -192,16 +192,15 @@ export default function SectionA3() {
             />
           </Grid>
           <Grid size={{ xs: 12, md: 6 }}>
-            <Collapse in={Boolean(electronicAddr)} unmountOnExit>
-              <FormSelectField
-                control={control}
-                name="electronicAddressSchemeId"
-                label="Electronic Address Scheme Identifier"
-                required={Boolean(electronicAddr)}
-                readOnly={isLocked}
-                options={ELECTRONIC_ADDRESS_SCHEMES.map((s) => ({ value: s.value, label: s.label }))}
-              />
-            </Collapse>
+            <FormSelectField
+              control={control}
+              name="electronicAddressSchemeId"
+              label="Electronic Address Scheme Identifier"
+              required={Boolean(electronicAddr)}
+              readOnly={isLocked}
+              helperText="Conditional — required when Seller Electronic Address is provided"
+              options={ELECTRONIC_ADDRESS_SCHEMES.map((s) => ({ value: s.value, label: s.label }))}
+            />
           </Grid>
         </Grid>
 

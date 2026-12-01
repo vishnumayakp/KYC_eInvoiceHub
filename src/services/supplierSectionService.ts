@@ -11,6 +11,9 @@ import type {
   SectionFFormValues,
   SectionHFormValues,
 } from '../types/sections/sectionA';
+import type { DocumentMetadata, SectionGResponse } from '../types/sections/sectionG';
+
+export type { DocumentMetadata, DocumentChecklistItem, SectionGResponse } from '../types/sections/sectionG';
 
 export const supplierSectionService = {
   // Header
@@ -118,12 +121,21 @@ export const supplierSectionService = {
     const res = await axiosInstance.get<SectionGResponse>('/supplier/form/section-g');
     return res.data;
   },
-  async uploadDocument(documentTypeCode: string, file: File): Promise<DocumentMetadata> {
+  async uploadDocument(
+    documentTypeCode: string,
+    file: File,
+    onUploadProgress?: (percent: number) => void
+  ): Promise<DocumentMetadata> {
     const formData = new FormData();
     formData.append('documentTypeCode', documentTypeCode);
     formData.append('file', file);
     const res = await axiosInstance.post<DocumentMetadata>('/supplier/form/section-g/upload', formData, {
       headers: { 'Content-Type': 'multipart/form-data' },
+      onUploadProgress: (evt) => {
+        if (onUploadProgress && evt.total) {
+          onUploadProgress(Math.round((evt.loaded * 100) / evt.total));
+        }
+      },
     });
     return res.data;
   },
@@ -138,11 +150,16 @@ export const supplierSectionService = {
   },
 
   // Section H: Signature & Company Stamp
-  async uploadSignatureFile(file: File): Promise<void> {
+  async uploadSignatureFile(file: File, onUploadProgress?: (percent: number) => void): Promise<void> {
     const formData = new FormData();
     formData.append('file', file);
     await axiosInstance.post('/supplier/form/signature', formData, {
       headers: { 'Content-Type': 'multipart/form-data' },
+      onUploadProgress: (evt) => {
+        if (onUploadProgress && evt.total) {
+          onUploadProgress(Math.round((evt.loaded * 100) / evt.total));
+        }
+      },
     });
   },
   async uploadSignatureBase64(base64Png: string): Promise<void> {
@@ -161,11 +178,16 @@ export const supplierSectionService = {
     });
     return res.data;
   },
-  async uploadCompanyStamp(file: File): Promise<void> {
+  async uploadCompanyStamp(file: File, onUploadProgress?: (percent: number) => void): Promise<void> {
     const formData = new FormData();
     formData.append('file', file);
     await axiosInstance.post('/supplier/form/company-stamp', formData, {
       headers: { 'Content-Type': 'multipart/form-data' },
+      onUploadProgress: (evt) => {
+        if (onUploadProgress && evt.total) {
+          onUploadProgress(Math.round((evt.loaded * 100) / evt.total));
+        }
+      },
     });
   },
   async deleteCompanyStamp(): Promise<void> {
@@ -178,33 +200,3 @@ export const supplierSectionService = {
     return res.data;
   },
 };
-
-export interface DocumentMetadata {
-  documentId: number;
-  documentTypeCode: string;
-  originalFileName: string;
-  contentType: string;
-  fileSizeBytes: number;
-  uploadStatus: string;
-  uploadedAt: string;
-  reviewNotes?: string | null;
-}
-
-export interface DocumentChecklistItem {
-  itemNumber: number;
-  documentTypeCode: string;
-  title: string;
-  descriptionHint: string;
-  acceptedExtensions: string[];
-  maxFileSizeBytes: number;
-  effectiveRequirement: string;
-  triggerReason?: string | null;
-  uploadedDocument?: DocumentMetadata | null;
-}
-
-export interface SectionGResponse {
-  items: DocumentChecklistItem[];
-  requiredCount: number;
-  uploadedRequiredCount: number;
-  isSectionComplete: boolean;
-}
