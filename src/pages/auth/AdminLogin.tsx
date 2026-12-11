@@ -11,7 +11,7 @@ import {
 } from '@mui/material';
 import Visibility from '@mui/icons-material/Visibility';
 import VisibilityOff from '@mui/icons-material/VisibilityOff';
-import { Link as RouterLink, useNavigate } from 'react-router-dom';
+import { Link as RouterLink, useNavigate, useSearchParams } from 'react-router-dom';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
@@ -31,6 +31,9 @@ export default function AdminLogin() {
   usePageTitle('Admin Sign In');
   const { login } = useAuth();
   const navigate = useNavigate();
+  const [searchParams] = useSearchParams();
+  const sessionOutdated = searchParams.get('reason') === 'session_outdated';
+  const sessionExpired = searchParams.get('expired') === 'true';
 
   const [showPassword, setShowPassword] = useState(false);
   const [capsLockActive, setCapsLockActive] = useState(false);
@@ -59,9 +62,10 @@ export default function AdminLogin() {
         usernameOrEmail: data.usernameOrEmail.trim(),
         password: data.password,
       });
+      const resolvedRole = result.role === 'User' ? 'User' : 'Admin';
       login({
         token: result.token,
-        role: 'Admin',
+        role: resolvedRole,
         username: result.username,
         isDefaultPassword: false,
       });
@@ -79,6 +83,18 @@ export default function AdminLogin() {
       heading="Admin Sign In"
       showStatusFooter={false}
     >
+      {sessionOutdated && !serverError && (
+        <Alert severity="warning" sx={{ mb: 2.5 }} data-testid="session-outdated-alert">
+          Your access changed. Please sign in again.
+        </Alert>
+      )}
+
+      {sessionExpired && !sessionOutdated && !serverError && (
+        <Alert severity="info" sx={{ mb: 2.5 }}>
+          Your session has expired. Please sign in again.
+        </Alert>
+      )}
+
       {serverError && (
         <Alert severity="error" sx={{ mb: 2.5 }}>
           {serverError}

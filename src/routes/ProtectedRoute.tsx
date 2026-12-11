@@ -1,6 +1,7 @@
 import { Box, CircularProgress } from '@mui/material';
 import { Navigate, Outlet } from 'react-router-dom';
 import { useAuth, type UserRole } from '../context/AuthContext';
+import { isAdminPortalRole } from '../auth/permissions';
 
 interface ProtectedRouteProps {
   allowedRoles: Array<Exclude<UserRole, null>>;
@@ -22,13 +23,24 @@ export default function ProtectedRoute({
   }
 
   if (!isAuthenticated || !role) {
-    const fallbackLogin = allowedRoles.includes('Admin') ? '/admin/login' : '/supplier/login';
+    const isAdminRoute = allowedRoles.includes('Admin') || allowedRoles.includes('User');
+    const fallbackLogin = isAdminRoute ? '/admin/login' : '/supplier/login';
     return <Navigate to={fallbackLogin} replace />;
   }
 
-  // Cross-role guard: Admin cannot visit supplier routes, Supplier cannot visit admin routes
   if (!allowedRoles.includes(role)) {
-    return <Navigate to={role === 'Admin' ? '/admin/dashboard' : '/supplier/dashboard'} replace />;
+    // User (non-admin) trying to access an Admin-only route sees a friendly Access Restricted (403) page
+    if (role === 'User' && allowedRoles.includes('Admin')) {
+      return <Navigate to="/unauthorized" replace />;
+    }
+
+    // Cross-portal guard: Admin/Viewer cannot visit supplier routes, Supplier cannot visit admin routes
+    return (
+      <Navigate
+        to={isAdminPortalRole(role) ? '/admin/dashboard' : '/supplier/dashboard'}
+        replace
+      />
+    );
   }
 
   // Supplier password guard

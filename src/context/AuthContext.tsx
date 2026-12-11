@@ -1,14 +1,27 @@
 import { createContext, useContext, useEffect, useState, type ReactNode } from 'react';
+import axiosInstance from '../api/axiosInstance';
 
-export type UserRole = 'Admin' | 'Supplier' | null;
+export type UserRole = 'Admin' | 'User' | 'Supplier' | null;
+
+const MS_ROLE_CLAIM = 'http://schemas.microsoft.com/ws/2008/06/identity/claims/role';
+const MS_NAME_CLAIM = 'http://schemas.xmlsoap.org/ws/2005/05/identity/claims/name';
 
 interface DecodedTokenPayload {
   sub?: string;
   name?: string;
   role?: string;
+  [MS_ROLE_CLAIM]?: string;
+  [MS_NAME_CLAIM]?: string;
   supplierCode?: string;
   pwdChanged?: string;
   exp?: number;
+}
+
+function normalizeRole(value: string | null | undefined): UserRole {
+  if (value === 'Admin' || value === 'User' || value === 'Supplier') {
+    return value;
+  }
+  return null;
 }
 
 function parseJwt(token: string): DecodedTokenPayload | null {
@@ -36,9 +49,11 @@ interface LoginPayloadData {
   isDefaultPassword?: boolean;
 }
 
-interface AuthContextValue {
+export interface AuthContextValue {
   token: string | null;
   role: UserRole;
+  isAdmin: boolean;
+  isUser: boolean;
   supplierCode: string | null;
   username: string | null;
   isDefaultPassword: boolean;
@@ -53,10 +68,7 @@ const AuthContext = createContext<AuthContextValue | undefined>(undefined);
 
 export function AuthProvider({ children }: { children: ReactNode }) {
   const [token, setToken] = useState<string | null>(() => localStorage.getItem('auth_token'));
-  const [role, setRole] = useState<UserRole>(() => {
-    const stored = localStorage.getItem('auth_role');
-    return stored === 'Admin' || stored === 'Supplier' ? stored : null;
-  });
+  const [role, setRole] = useState<UserRole>(() => normalizeRole(localStorage.getItem('auth_role')));
   const [supplierCode, setSupplierCode] = useState<string | null>(() => localStorage.getItem('auth_supplier_code'));
   const [username, setUsername] = useState<string | null>(() => localStorage.getItem('auth_username'));
   const [isDefaultPassword, setIsDefaultPassword] = useState<boolean>(
@@ -77,30 +89,58 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     setIsDefaultPassword(false);
   };
 
-  // Check token on initial load
+  // Check token on initial load and sync role from /api/auth/me for admin portal sessions
   useEffect(() => {
+    let active = true;
     const currentToken = localStorage.getItem('auth_token');
     if (currentToken) {
       const decoded = parseJwt(currentToken);
       if (!decoded || !decoded.exp || decoded.exp * 1000 <= Date.now()) {
         clearSession();
       } else {
-        // Token is still valid
-        if (decoded.role === 'Supplier' || decoded.role === 'Admin') {
-          setRole(decoded.role as UserRole);
+        const claimRole = normalizeRole(decoded.role ?? decoded[MS_ROLE_CLAIM]);
+        if (claimRole) {
+          setRole(claimRole);
+          localStorage.setItem('auth_role', claimRole);
         }
         if (decoded.supplierCode) {
           setSupplierCode(decoded.supplierCode);
         }
-        if (decoded.name) {
-          setUsername(decoded.name);
+        const claimName = decoded.name ?? decoded[MS_NAME_CLAIM];
+        if (claimName) {
+          setUsername(claimName);
         }
         if (decoded.pwdChanged !== undefined) {
           setIsDefaultPassword(decoded.pwdChanged !== 'true');
         }
+
+        // Sync role/username from /api/auth/me in background for Admin/User sessions
+        if (claimRole === 'Admin' || claimRole === 'User') {
+          void axiosInstance
+            .get<{ role?: string; username?: string }>('/auth/me')
+            .then((res) => {
+              if (!active) return;
+              const serverRole = normalizeRole(res.data?.role);
+              if (serverRole) {
+                setRole(serverRole);
+                localStorage.setItem('auth_role', serverRole);
+              }
+              if (res.data?.username) {
+                setUsername(res.data.username);
+                localStorage.setItem('auth_username', res.data.username);
+              }
+            })
+            .catch(() => {
+              // 401 SESSION_OUTDATED is handled by axiosInstance response interceptor
+            });
+        }
       }
     }
     setIsLoading(false);
+
+    return () => {
+      active = false;
+    };
   }, []);
 
   const login = (data: LoginPayloadData) => {
@@ -136,9 +176,10 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       localStorage.setItem('auth_supplier_code', decoded.supplierCode);
       setSupplierCode(decoded.supplierCode);
     }
-    if (decoded?.name) {
-      localStorage.setItem('auth_username', decoded.name);
-      setUsername(decoded.name);
+    const claimName = decoded?.name ?? decoded?.[MS_NAME_CLAIM];
+    if (claimName) {
+      localStorage.setItem('auth_username', claimName);
+      setUsername(claimName);
     }
   };
 
@@ -151,6 +192,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       value={{
         token,
         role,
+        isAdmin: role === 'Admin',
+        isUser: role === 'User',
         supplierCode,
         username,
         isDefaultPassword,

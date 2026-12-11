@@ -16,6 +16,7 @@ const AdminDashboard = lazy(() => import('./pages/admin/AdminDashboard'));
 const ReviewQueuePage = lazy(() => import('./pages/admin/ReviewQueuePage'));
 const VerificationDetailPage = lazy(() => import('./pages/admin/VerificationDetailPage'));
 const SupplierManagement = lazy(() => import('./pages/admin/SupplierManagement'));
+const UsersPage = lazy(() => import('./pages/admin/UsersPage'));
 const SupplierDashboard = lazy(() => import('./pages/supplier/SupplierDashboard'));
 const UnifiedSupplierFormPage = lazy(() => import('./pages/supplier/UnifiedSupplierFormPage'));
 const NotFoundPage = lazy(() => import('./pages/errors/NotFoundPage'));
@@ -51,13 +52,18 @@ function App() {
                 </Route>
               </Route>
 
-              {/* Admin Protected Routes */}
-              <Route element={<ProtectedRoute allowedRoles={['Admin']} />}>
+              {/* Admin Portal Protected Routes (Admin & User) */}
+              <Route element={<ProtectedRoute allowedRoles={['Admin', 'User']} />}>
                 <Route element={<AdminLayout />}>
                   <Route path="/admin/dashboard" element={<AdminDashboard />} />
                   <Route path="/admin/reviews" element={<ReviewQueuePage />} />
                   <Route path="/admin/reviews/:supplierId" element={<VerificationDetailPage />} />
                   <Route path="/admin/suppliers" element={<SupplierManagement />} />
+
+                  {/* Admin-Only Routes */}
+                  <Route element={<ProtectedRoute allowedRoles={['Admin']} />}>
+                    <Route path="/admin/users" element={<UsersPage />} />
+                  </Route>
                 </Route>
               </Route>
 

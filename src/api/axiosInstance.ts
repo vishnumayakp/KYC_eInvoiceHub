@@ -29,6 +29,7 @@ axiosInstance.interceptors.response.use(
 
     if (error.response?.status === 401 && !isLoginRequest) {
       const currentPath = window.location.pathname;
+      const errorCode = error.response?.data?.code as string | undefined;
       localStorage.removeItem('auth_token');
       localStorage.removeItem('auth_role');
       localStorage.removeItem('auth_supplier_code');
@@ -37,7 +38,8 @@ axiosInstance.interceptors.response.use(
 
       if (!currentPath.includes('/login')) {
         const targetLogin = currentPath.startsWith('/admin') ? '/admin/login' : '/supplier/login';
-        window.location.href = `${targetLogin}?expired=true`;
+        const query = errorCode === 'SESSION_OUTDATED' ? 'reason=session_outdated' : 'expired=true';
+        window.location.href = `${targetLogin}?${query}`;
       }
     }
 

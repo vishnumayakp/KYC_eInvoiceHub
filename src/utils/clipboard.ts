@@ -4,12 +4,12 @@
  * and MUI Dialog focus traps.
  */
 export async function copyToClipboard(text: string): Promise<boolean> {
-  if (navigator.clipboard && window.isSecureContext) {
+  if (navigator.clipboard?.writeText) {
     try {
       await navigator.clipboard.writeText(text);
       return true;
     } catch {
-      // Fall through to legacy textarea copy fallback
+      // Fall through to legacy textarea copy fallback (e.g. non-secure HTTP context or denied permission)
     }
   }
 

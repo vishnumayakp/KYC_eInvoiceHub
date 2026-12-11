@@ -55,6 +55,7 @@ import EditSupplierDialog from '../../components/admin/EditSupplierDialog';
 import CredentialsDialog from '../../components/admin/CredentialsDialog';
 import ImportExcelDialog from '../../components/admin/ImportExcelDialog';
 import usePageTitle from '../../hooks/usePageTitle';
+import { usePermissions } from '../../auth/permissions';
 import { adminSupplierService } from '../../services/adminSupplierService';
 import type { CreatedCredentials, SupplierListItem } from '../../types/supplier';
 
@@ -67,6 +68,7 @@ interface ConfirmActionState {
 
 export default function SupplierManagement() {
   usePageTitle('Suppliers');
+  const { canCreateSuppliers, canManageSuppliers, canReview } = usePermissions();
 
   // Filter & Pagination state
   const [searchInput, setSearchInput] = useState('');
@@ -136,8 +138,12 @@ export default function SupplierManagement() {
       setTotalCount(result.totalCount);
     } catch (err: unknown) {
       if (err && typeof err === 'object' && 'response' in err) {
-        const axiosErr = err as { response?: { data?: { message?: string } } };
-        setError(axiosErr.response?.data?.message || 'Failed to load suppliers list.');
+        const axiosErr = err as { response?: { status?: number; data?: { code?: string; message?: string } } };
+        if (axiosErr.response?.status === 403 || axiosErr.response?.data?.code === 'INSUFFICIENT_ROLE') {
+          setError('You do not have permission to perform this action.');
+        } else {
+          setError(axiosErr.response?.data?.message || 'Failed to load suppliers list.');
+        }
       } else {
         setError('Unable to reach server. Please try again.');
       }
@@ -286,24 +292,30 @@ export default function SupplierManagement() {
     <Box>
       <PageHeader
         title="Suppliers"
-        subtitle="Create, import and manage supplier accounts"
+        subtitle={
+          canManageSuppliers
+            ? 'Create, import and manage supplier accounts'
+            : 'Add, import and view supplier accounts'
+        }
         actions={
-          <>
-            <Button
-              variant="contained"
-              startIcon={<PersonAddIcon />}
-              onClick={() => setAddOpen(true)}
-            >
-              Add Supplier
-            </Button>
-            <Button
-              variant="outlined"
-              startIcon={<UploadFileIcon />}
-              onClick={() => setImportOpen(true)}
-            >
-              Import Excel
-            </Button>
-          </>
+          canCreateSuppliers ? (
+            <>
+              <Button
+                variant="contained"
+                startIcon={<PersonAddIcon />}
+                onClick={() => setAddOpen(true)}
+              >
+                Add Supplier
+              </Button>
+              <Button
+                variant="outlined"
+                startIcon={<UploadFileIcon />}
+                onClick={() => setImportOpen(true)}
+              >
+                Import Excel
+              </Button>
+            </>
+          ) : undefined
         }
       />
 
@@ -437,9 +449,11 @@ export default function SupplierManagement() {
                     <TableCell sx={{ fontWeight: 700 }}>Credentials Email</TableCell>
                     <TableCell sx={{ fontWeight: 700 }}>Last Login</TableCell>
                     <TableCell sx={{ fontWeight: 700 }}>Active</TableCell>
-                    <TableCell sx={{ fontWeight: 700 }} align="right">
-                      Actions
-                    </TableCell>
+                    {canManageSuppliers && (
+                      <TableCell sx={{ fontWeight: 700 }} align="right">
+                        Actions
+                      </TableCell>
+                    )}
                   </TableRow>
                 </TableHead>
                 <TableBody>
@@ -452,7 +466,9 @@ export default function SupplierManagement() {
                       <TableCell><Skeleton variant="rounded" width={90} height={24} /></TableCell>
                       <TableCell><Skeleton variant="text" width={110} /></TableCell>
                       <TableCell><Skeleton variant="rounded" width={40} height={24} /></TableCell>
-                      <TableCell align="right"><Skeleton variant="circular" width={28} height={28} sx={{ ml: 'auto' }} /></TableCell>
+                      {canManageSuppliers && (
+                        <TableCell align="right"><Skeleton variant="circular" width={28} height={28} sx={{ ml: 'auto' }} /></TableCell>
+                      )}
                     </TableRow>
                   ))}
                 </TableBody>
@@ -471,7 +487,7 @@ export default function SupplierManagement() {
                   <Button variant="outlined" size="small" onClick={handleClearFilters}>
                     Clear Filters
                   </Button>
-                ) : (
+                ) : canCreateSuppliers ? (
                   <Stack direction="row" spacing={1.5}>
                     <Button variant="contained" size="small" startIcon={<PersonAddIcon />} onClick={() => setAddOpen(true)}>
                       Add Supplier
@@ -480,7 +496,7 @@ export default function SupplierManagement() {
                       Import Excel
                     </Button>
                   </Stack>
-                )
+                ) : undefined
               }
             />
           ) : (
@@ -500,9 +516,11 @@ export default function SupplierManagement() {
                       <TableCell sx={{ fontWeight: 700, whiteSpace: 'nowrap' }}>Credentials Email</TableCell>
                       <TableCell sx={{ fontWeight: 700, whiteSpace: 'nowrap' }}>Last Login</TableCell>
                       <TableCell sx={{ fontWeight: 700 }}>Active</TableCell>
-                      <TableCell sx={{ fontWeight: 700 }} align="right">
-                        Actions
-                      </TableCell>
+                      {canManageSuppliers && (
+                        <TableCell sx={{ fontWeight: 700 }} align="right">
+                          Actions
+                        </TableCell>
+                      )}
                     </TableRow>
                   </TableHead>
                   <TableBody>
@@ -529,17 +547,28 @@ export default function SupplierManagement() {
                           )}
                         </TableCell>
                         <TableCell>
-                          <Switch
-                            size="small"
-                            checked={supplier.isActive}
-                            disabled={togglingId === supplier.supplierId}
-                            onChange={() => void handleToggleActive(supplier)}
-                            slotProps={{ input: { 'aria-label': `Toggle active status for ${supplier.supplierCode}` } }}
-                          />
+                          {canManageSuppliers ? (
+                            <Switch
+                              size="small"
+                              checked={supplier.isActive}
+                              disabled={togglingId === supplier.supplierId}
+                              onChange={() => void handleToggleActive(supplier)}
+                              slotProps={{ input: { 'aria-label': `Toggle active status for ${supplier.supplierCode}` } }}
+                            />
+                          ) : (
+                            <Chip
+                              size="small"
+                              label={supplier.isActive ? 'Active' : 'Inactive'}
+                              color={supplier.isActive ? 'success' : 'default'}
+                              variant={supplier.isActive ? 'filled' : 'outlined'}
+                              data-testid={`supplier-active-chip-${supplier.supplierId}`}
+                            />
+                          )}
                         </TableCell>
+                        {canManageSuppliers && (
                         <TableCell align="right">
                           <Stack direction="row" spacing={0.5} sx={{ justifyContent: 'flex-end', alignItems: 'center' }}>
-                            {['FormSubmitted', 'UnderAdminReview', 'AdditionalInformationRequired', 'Approved', 'Rejected'].includes(
+                            {canReview && ['FormSubmitted', 'UnderAdminReview', 'AdditionalInformationRequired', 'Approved', 'Rejected'].includes(
                               supplier.overallStatus,
                             ) && (
                               <Button
@@ -561,6 +590,7 @@ export default function SupplierManagement() {
                             </IconButton>
                           </Stack>
                         </TableCell>
+                        )}
                       </TableRow>
                     ))}
                   </TableBody>

@@ -4,6 +4,7 @@ import {
   Avatar,
   Badge,
   Box,
+  Chip,
   Divider,
   Drawer,
   IconButton,
@@ -22,14 +23,18 @@ import {
 import MenuIcon from '@mui/icons-material/Menu';
 import DashboardIcon from '@mui/icons-material/Dashboard';
 import PeopleAltIcon from '@mui/icons-material/PeopleAlt';
+import ManageAccountsIcon from '@mui/icons-material/ManageAccounts';
 import RateReviewIcon from '@mui/icons-material/RateReview';
 import LogoutIcon from '@mui/icons-material/Logout';
+import AdminPanelSettingsIcon from '@mui/icons-material/AdminPanelSettings';
+import VisibilityIcon from '@mui/icons-material/Visibility';
 import { Link as RouterLink, Outlet, useLocation, useNavigate } from 'react-router-dom';
 import ThemeToggle from '../components/common/ThemeToggle';
 import BrandLogo from '../components/common/BrandLogo';
 import PageFooter from '../components/common/PageFooter';
 import SkipToContent from '../components/common/SkipToContent';
 import { useAuth } from '../context/AuthContext';
+import { usePermissions } from '../auth/permissions';
 import { adminVerificationService } from '../services/adminVerificationService';
 
 const DRAWER_WIDTH = 250;
@@ -39,16 +44,19 @@ interface NavItem {
   path: string;
   icon: React.ReactNode;
   showPendingBadge?: boolean;
+  requiresPermission?: 'canReview' | 'canManageUsers';
 }
 
 const navItems: NavItem[] = [
   { label: 'Dashboard', path: '/admin/dashboard', icon: <DashboardIcon /> },
-  { label: 'Review Queue', path: '/admin/reviews', icon: <RateReviewIcon />, showPendingBadge: true },
+  { label: 'Review Queue', path: '/admin/reviews', icon: <RateReviewIcon />, showPendingBadge: true, requiresPermission: 'canReview' },
   { label: 'Suppliers', path: '/admin/suppliers', icon: <PeopleAltIcon /> },
+  { label: 'Users', path: '/admin/users', icon: <ManageAccountsIcon />, requiresPermission: 'canManageUsers' },
 ];
 
 export default function AdminLayout() {
-  const { logout } = useAuth();
+  const { logout, username, role, isUser } = useAuth();
+  const permissions = usePermissions();
   const navigate = useNavigate();
   const location = useLocation();
   const theme = useTheme();
@@ -58,7 +66,13 @@ export default function AdminLayout() {
   const [anchorEl, setAnchorEl] = useState<null | HTMLElement>(null);
   const [pendingCount, setPendingCount] = useState<number>(0);
 
+  const visibleNavItems = navItems.filter((item) => {
+    if (!item.requiresPermission) return true;
+    return permissions[item.requiresPermission];
+  });
+
   useEffect(() => {
+    if (!permissions.canReview) return;
     let active = true;
     void adminVerificationService
       .getDashboardStats()
@@ -69,7 +83,7 @@ export default function AdminLayout() {
     return () => {
       active = false;
     };
-  }, [location.pathname]);
+  }, [location.pathname, permissions.canReview]);
 
   const handleDrawerToggle = () => {
     setMobileOpen((prev) => !prev);
@@ -98,7 +112,7 @@ export default function AdminLayout() {
       <Divider />
 
       <List sx={{ px: 1.5, py: 2 }}>
-        {navItems.map((item) => {
+        {visibleNavItems.map((item) => {
           const isSelected =
             item.path === '/admin/reviews'
               ? location.pathname.startsWith('/admin/reviews')
@@ -199,8 +213,8 @@ export default function AdminLayout() {
               aria-haspopup="true"
               aria-expanded={Boolean(anchorEl) ? 'true' : undefined}
             >
-              <Avatar sx={{ width: 34, height: 34, bgcolor: 'primary.main', fontSize: '0.9rem', fontWeight: 700 }}>
-                A
+              <Avatar sx={{ width: 34, height: 34, bgcolor: isUser ? 'secondary.main' : 'primary.main', fontSize: '0.9rem', fontWeight: 700 }}>
+                {(username?.[0] ?? (isUser ? 'U' : 'A')).toUpperCase()}
               </Avatar>
             </IconButton>
 
@@ -214,10 +228,27 @@ export default function AdminLayout() {
               slotProps={{
                 paper: {
                   elevation: 2,
-                  sx: { minWidth: 160, borderRadius: 2, mt: 1 },
+                  sx: { minWidth: 210, borderRadius: 2, mt: 1 },
                 },
               }}
             >
+              <Box sx={{ px: 2, py: 1.25 }}>
+                <Typography variant="subtitle2" sx={{ fontWeight: 700 }} noWrap>
+                  {username || (isUser ? 'User' : 'Admin')}
+                </Typography>
+                <Box sx={{ mt: 0.75 }}>
+                  <Chip
+                    size="small"
+                    icon={isUser ? <VisibilityIcon /> : <AdminPanelSettingsIcon />}
+                    label={role === 'User' ? 'User' : 'Admin'}
+                    color={isUser ? 'default' : 'primary'}
+                    variant={isUser ? 'outlined' : 'filled'}
+                    data-testid="user-menu-role-chip"
+                    sx={{ fontWeight: 600 }}
+                  />
+                </Box>
+              </Box>
+              <Divider />
               <MenuItem onClick={handleLogout}>
                 <ListItemIcon>
                   <LogoutIcon fontSize="small" />

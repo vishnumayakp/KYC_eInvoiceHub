@@ -36,6 +36,7 @@ import KpiCard from '../../components/common/KpiCard';
 import PageHeader from '../../components/common/PageHeader';
 import StatusChip from '../../components/common/StatusChip';
 import usePageTitle from '../../hooks/usePageTitle';
+import { usePermissions } from '../../auth/permissions';
 import { adminVerificationService } from '../../services/adminVerificationService';
 import {
   ATTENTION_DAYS_THRESHOLD,
@@ -53,6 +54,7 @@ interface DistributionSegment {
 export default function AdminDashboard() {
   usePageTitle('Dashboard');
   const navigate = useNavigate();
+  const { canReview } = usePermissions();
 
   const [stats, setStats] = useState<AdminDashboardStats | null>(null);
   const [attentionItems, setAttentionItems] = useState<ReviewQueueItem[]>([]);
@@ -63,22 +65,28 @@ export default function AdminDashboard() {
     setLoading(true);
     setError(null);
     try {
-      const [statsRes, queueRes] = await Promise.all([
-        adminVerificationService.getDashboardStats(),
-        adminVerificationService.getSubmittedQueue({
-          status: 'FormSubmitted',
-          page: 1,
-          pageSize: 5,
-        }),
-      ]);
-      setStats(statsRes);
-      setAttentionItems(queueRes.items);
+      if (canReview) {
+        const [statsRes, queueRes] = await Promise.all([
+          adminVerificationService.getDashboardStats(),
+          adminVerificationService.getSubmittedQueue({
+            status: 'FormSubmitted',
+            page: 1,
+            pageSize: 5,
+          }),
+        ]);
+        setStats(statsRes);
+        setAttentionItems(queueRes.items);
+      } else {
+        const statsRes = await adminVerificationService.getDashboardStats();
+        setStats(statsRes);
+        setAttentionItems([]);
+      }
     } catch (err: unknown) {
       setError(err instanceof Error ? err.message : 'Unable to load dashboard data.');
     } finally {
       setLoading(false);
     }
-  }, []);
+  }, [canReview]);
 
   useEffect(() => {
     void loadData();
@@ -201,31 +209,46 @@ export default function AdminDashboard() {
       ) : (
         !error && (
           <Grid container spacing={2} sx={{ mb: 4 }} data-testid="admin-kpi-grid">
-            {kpiCards.map((card) => (
-              <Grid key={card.id} size={{ xs: 12, sm: 6, md: 4, lg: 3 }}>
-                <CardActionArea
-                  onClick={() => navigate(card.to)}
-                  aria-label={`${card.label}: ${card.value}`}
-                  data-testid={`kpi-card-${card.id}`}
-                  sx={{ borderRadius: 2, height: '100%', display: 'block' }}
-                >
-                  <KpiCard
-                    label={card.label}
-                    value={card.value}
-                    color={card.color}
-                    icon={card.icon}
-                  />
-                </CardActionArea>
-              </Grid>
-            ))}
+            {kpiCards.map((card) => {
+              const isClickable = canReview || !card.to.startsWith('/admin/reviews');
+              return (
+                <Grid key={card.id} size={{ xs: 12, sm: 6, md: 4, lg: 3 }}>
+                  {isClickable ? (
+                    <CardActionArea
+                      onClick={() => navigate(card.to)}
+                      aria-label={`${card.label}: ${card.value}`}
+                      data-testid={`kpi-card-${card.id}`}
+                      sx={{ borderRadius: 2, height: '100%', display: 'block' }}
+                    >
+                      <KpiCard
+                        label={card.label}
+                        value={card.value}
+                        color={card.color}
+                        icon={card.icon}
+                      />
+                    </CardActionArea>
+                  ) : (
+                    <Box data-testid={`kpi-card-${card.id}`} sx={{ height: '100%' }}>
+                      <KpiCard
+                        label={card.label}
+                        value={card.value}
+                        color={card.color}
+                        icon={card.icon}
+                      />
+                    </Box>
+                  )}
+                </Grid>
+              );
+            })}
           </Grid>
         )
       )}
 
-      {/* Split Row: Needs Your Attention & Status Distribution */}
+      {/* Split Row: Needs Your Attention (Admin only) & Status Distribution */}
       {!loading && !error && stats && (
         <Grid container spacing={3}>
-          <Grid size={{ xs: 12, lg: 8 }}>
+          {canReview && (
+            <Grid size={{ xs: 12, lg: 8 }}>
             <Card variant="outlined" sx={{ borderRadius: 3 }}>
               <CardContent sx={{ p: 3 }}>
                 <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', mb: 2, flexWrap: 'wrap', gap: 1 }}>
@@ -318,9 +341,10 @@ export default function AdminDashboard() {
               </CardContent>
             </Card>
           </Grid>
+          )}
 
           {/* Status Distribution Segmented Bar */}
-          <Grid size={{ xs: 12, lg: 4 }}>
+          <Grid size={{ xs: 12, lg: canReview ? 4 : 12 }}>
             <Card variant="outlined" sx={{ height: '100%', borderRadius: 3 }}>
               <CardContent sx={{ p: 3 }}>
                 <Typography variant="h6" component="h2" sx={{ fontWeight: 700, mb: 0.5 }}>

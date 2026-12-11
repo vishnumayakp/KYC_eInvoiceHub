@@ -7,7 +7,7 @@ export interface AdminLoginRequest {
 
 export interface AuthResponse {
   token: string;
-  role: 'Admin' | 'Supplier';
+  role: 'Admin' | 'User' | 'Supplier';
   username: string;
   fullName: string;
   expiresAt: string;
