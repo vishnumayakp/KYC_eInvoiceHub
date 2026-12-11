@@ -151,12 +151,6 @@ export default function AdminLayout() {
           );
         })}
       </List>
-
-      <Box sx={{ mt: 'auto', p: 2, textAlign: 'center' }}>
-        <Typography variant="caption" color="text.secondary">
-          Safari Hypermarket LLC
-        </Typography>
-      </Box>
     </Box>
   );
 

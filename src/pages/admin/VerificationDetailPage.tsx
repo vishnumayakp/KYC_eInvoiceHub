@@ -21,16 +21,13 @@ import ArrowBackIcon from '@mui/icons-material/ArrowBack';
 import ArrowForwardIcon from '@mui/icons-material/ArrowForward';
 import BlockIcon from '@mui/icons-material/Block';
 import CheckCircleOutlineIcon from '@mui/icons-material/CheckCircle';
-import ErrorOutlineIcon from '@mui/icons-material/Error';
 import HistoryIcon from '@mui/icons-material/History';
-import InfoOutlinedIcon from '@mui/icons-material/InfoOutlined';
 import PrintOutlinedIcon from '@mui/icons-material/PrintOutlined';
-import DownloadOutlinedIcon from '@mui/icons-material/DownloadOutlined';
 import RefreshIcon from '@mui/icons-material/Refresh';
-import ReportProblemOutlinedIcon from '@mui/icons-material/WarningAmber';
 import RequestQuoteOutlinedIcon from '@mui/icons-material/RateReview';
 import { useNavigate, useParams } from 'react-router-dom';
 import StatusChip from '../../components/common/StatusChip';
+import { ExportButton } from '../../components/common/ExportButton';
 import {
   ApproveSupplierDialog,
   RejectSupplierDialog,
@@ -60,11 +57,12 @@ import {
 } from '../../utils/kycPrintTemplate';
 import usePageTitle from '../../hooks/usePageTitle';
 import useUnsavedChangesGuard from '../../hooks/useUnsavedChangesGuard';
+import { useExport } from '../../hooks/useExport';
 import { adminVerificationService } from '../../services/adminVerificationService';
+import { canAdminExportStatus, exportService } from '../../services/exportService';
 import {
   getAdminActionAvailability,
   type AuditHistoryItem,
-  type RiskSeverity,
   type SnapshotDetail,
   type SnapshotSummary,
 } from '../../types/adminReview';
@@ -86,18 +84,6 @@ const DOSSIER_TABS = [
   { key: 'SUBMISSIONS', label: 'Submissions' },
 ] as const;
 
-function tabIndexForSection(section: string): number {
-  const norm = section.trim().toUpperCase();
-  const idx = DOSSIER_TABS.findIndex((t) => t.key === norm);
-  return idx >= 0 ? idx : 0;
-}
-
-function severityIcon(severity: RiskSeverity) {
-  if (severity === 'High') return <ErrorOutlineIcon fontSize="small" color="error" aria-hidden />;
-  if (severity === 'Medium') return <ReportProblemOutlinedIcon fontSize="small" color="warning" aria-hidden />;
-  return <InfoOutlinedIcon fontSize="small" color="info" aria-hidden />;
-}
-
 export default function VerificationDetailPage() {
   const { supplierId: rawId } = useParams<{ supplierId: string }>();
   const supplierId = Number(rawId);
@@ -109,7 +95,6 @@ export default function VerificationDetailPage() {
     loading,
     error,
     status,
-    riskFlags,
     isReadOnly,
     transitionedToUnderReview,
     staleVersionMessage,
@@ -128,6 +113,14 @@ export default function VerificationDetailPage() {
   const [rejectOpen, setRejectOpen] = useState(false);
 
   const [toast, setToast] = useState<string | null>(null);
+  const {
+    run: runExport,
+    isLoading: isExporting,
+    snackbar: exportSnackbar,
+    liveMessage: exportLiveMessage,
+    closeSnackbar: closeExportSnackbar,
+    retryLast: retryExport,
+  } = useExport();
   const [shownReviewStarted, setShownReviewStarted] = useState(false);
 
   // Lazy-loaded History & Snapshots tabs
@@ -296,20 +289,32 @@ export default function VerificationDetailPage() {
               </Button>
             </Tooltip>
 
-            <Tooltip title="Download official Safari KYC dossier (HTML / Save as PDF)">
-              <Button
-                size="small"
-                variant="outlined"
-                color="inherit"
-                startIcon={<DownloadOutlinedIcon />}
-                onClick={() => {
-                  void loadAdminDossierPrintData(dossier).then((data) => downloadKycDocument(data));
-                }}
-                data-testid="dossier-download-btn"
-              >
-                Download
-              </Button>
-            </Tooltip>
+            <ExportButton
+              label="Download"
+              onExcel={() =>
+                runExport(
+                  () => exportService.downloadAdminSupplierExcel(supplierId),
+                  'Excel downloaded',
+                )
+              }
+              onPdf={() =>
+                runExport(async () => {
+                  const data = await loadAdminDossierPrintData(dossier);
+                  downloadKycDocument(data);
+                }, 'PDF downloaded')
+              }
+              excelHelperText="Includes internal review sheet (admin only)"
+              disabled={!canAdminExportStatus(status)}
+              disabledReason="Available after the supplier submits the form."
+              loading={isExporting}
+              size="small"
+              variant="outlined"
+              dataTestId="dossier-download-btn"
+              snackbar={exportSnackbar}
+              liveMessage={exportLiveMessage}
+              onCloseSnackbar={closeExportSnackbar}
+              onRetry={retryExport}
+            />
 
             <Tooltip title={actions.requestInfoReason} arrow>
               <span>
@@ -361,55 +366,6 @@ export default function VerificationDetailPage() {
           </Stack>
         </Box>
       </Paper>
-
-      {/* Risk Summary Card */}
-      {riskFlags.length > 0 && (
-        <Card
-          variant="outlined"
-          sx={{ mb: 2.5, borderRadius: 2.5, borderColor: 'warning.main' }}
-          data-testid="risk-summary-card"
-        >
-          <CardContent sx={{ py: 2, '&:last-child': { pb: 2 } }}>
-            <Typography variant="subtitle2" sx={{ fontWeight: 700, mb: 1 }}>
-              Risk &amp; Compliance Flags ({riskFlags.length})
-            </Typography>
-            <Stack spacing={1}>
-              {riskFlags.map((flag) => (
-                <Box
-                  key={`${flag.code}-${flag.message}`}
-                  sx={{
-                    display: 'flex',
-                    alignItems: 'center',
-                    justifyContent: 'space-between',
-                    gap: 1.5,
-                    flexWrap: 'wrap',
-                  }}
-                >
-                  <Stack direction="row" spacing={1} sx={{ alignItems: 'center' }}>
-                    {severityIcon(flag.severity)}
-                    <Chip
-                      size="small"
-                      label={flag.severity}
-                      color={flag.severity === 'High' ? 'error' : flag.severity === 'Medium' ? 'warning' : 'info'}
-                      variant="outlined"
-                      sx={{ height: 22, fontWeight: 700 }}
-                    />
-                    <Typography variant="body2">{flag.message}</Typography>
-                  </Stack>
-                  <Button
-                    size="small"
-                    variant="text"
-                    className="no-print"
-                    onClick={() => switchTab(tabIndexForSection(flag.relatedSection))}
-                  >
-                    View {flag.relatedSection}
-                  </Button>
-                </Box>
-              ))}
-            </Stack>
-          </CardContent>
-        </Card>
-      )}
 
       {/* 14 Scrollable Keyboard-Accessible Tabs */}
       <Paper variant="outlined" className="no-print" sx={{ mb: 2.5, borderRadius: 2.5 }}>

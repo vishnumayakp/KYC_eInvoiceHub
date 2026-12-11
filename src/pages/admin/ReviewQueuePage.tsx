@@ -22,14 +22,12 @@ import {
   TablePagination,
   TableRow,
   TextField,
-  Tooltip,
   Typography,
 } from '@mui/material';
 import { alpha } from '@mui/material/styles';
 import RefreshIcon from '@mui/icons-material/Refresh';
 import ScheduleIcon from '@mui/icons-material/Schedule';
 import SearchIcon from '@mui/icons-material/Search';
-import WarningAmberIcon from '@mui/icons-material/WarningAmber';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import EmptyState from '../../components/common/EmptyState';
 import PageHeader from '../../components/common/PageHeader';
@@ -271,7 +269,6 @@ export default function ReviewQueuePage() {
                       <TableCell>Status</TableCell>
                       <TableCell>Submitted At</TableCell>
                       <TableCell align="right">Days Waiting</TableCell>
-                      <TableCell align="right">Risk Flags</TableCell>
                       <TableCell align="right">Action</TableCell>
                     </TableRow>
                   </TableHead>
@@ -319,17 +316,6 @@ export default function ReviewQueuePage() {
                               color={isOverdue ? 'warning' : 'default'}
                               variant={isOverdue ? 'filled' : 'outlined'}
                             />
-                          </TableCell>
-                          <TableCell align="right">
-                            <Tooltip title={`${item.riskFlagCount} High/Medium risk flag(s)`}>
-                              <Chip
-                                size="small"
-                                icon={<WarningAmberIcon />}
-                                label={item.riskFlagCount}
-                                color={item.riskFlagCount > 0 ? 'error' : 'default'}
-                                variant={item.riskFlagCount > 0 ? 'filled' : 'outlined'}
-                              />
-                            </Tooltip>
                           </TableCell>
                           <TableCell align="right">
                             <Button

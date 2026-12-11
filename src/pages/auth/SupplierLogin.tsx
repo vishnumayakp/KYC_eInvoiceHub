@@ -152,7 +152,7 @@ export default function SupplierLogin() {
     <AuthLayout
       portal="supplier"
       heading="Supplier Sign In"
-      subtitle="Use the Supplier ID and temporary password issued by Safari Hypermarket"
+      showStatusFooter={false}
     >
       {sessionExpiredNotice && (
         <Alert severity="info" sx={{ mb: 2 }}>

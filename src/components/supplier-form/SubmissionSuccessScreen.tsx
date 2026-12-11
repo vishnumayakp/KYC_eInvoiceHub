@@ -27,6 +27,9 @@ import PrintOutlinedIcon from '@mui/icons-material/PrintOutlined';
 import { useNavigate } from 'react-router-dom';
 import { FORM_SECTIONS } from '../../constants/formSections';
 import usePageTitle from '../../hooks/usePageTitle';
+import { useExport } from '../../hooks/useExport';
+import { exportService } from '../../services/exportService';
+import { ExportButton } from '../common/ExportButton';
 import type { SectionInfo } from '../../types/supplierForm';
 import {
   downloadKycDocument,
@@ -86,6 +89,17 @@ export default function SubmissionSuccessScreen({
   const [copied, setCopied] = useState(false);
   const [printData, setPrintData] = useState<KycPrintData | null>(null);
   const [exporting, setExporting] = useState(false);
+  const {
+    run: runExcelExport,
+    isLoading: isExcelExporting,
+    snackbar: exportSnackbar,
+    liveMessage: exportLiveMessage,
+    closeSnackbar: closeExportSnackbar,
+    retryLast: retryExport,
+  } = useExport();
+
+  const handleDownloadExcel = () =>
+    runExcelExport(() => exportService.downloadSupplierExcel(), 'Excel downloaded');
 
   useEffect(() => {
     let active = true;
@@ -256,6 +270,28 @@ export default function SubmissionSuccessScreen({
                 {copied ? <CheckIcon fontSize="small" /> : <ContentCopyIcon fontSize="small" />}
               </IconButton>
             </Tooltip>
+            <ExportButton
+              label="Download Excel"
+              onExcel={handleDownloadExcel}
+              loading={isExcelExporting}
+              size="small"
+              variant="outlined"
+              dataTestId="success-download-excel-btn"
+              snackbar={exportSnackbar}
+              liveMessage={exportLiveMessage}
+              onCloseSnackbar={closeExportSnackbar}
+              onRetry={retryExport}
+            />
+            <Button
+              variant="outlined"
+              size="small"
+              startIcon={<DownloadOutlinedIcon fontSize="small" />}
+              onClick={() => void handleDownload()}
+              disabled={exporting}
+              data-testid="success-download-pdf-btn"
+            >
+              {exporting ? 'Preparing...' : 'Download PDF'}
+            </Button>
           </Stack>
 
           <Typography

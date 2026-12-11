@@ -8,7 +8,7 @@ import { useSectionForm } from '../../../hooks/useSectionForm';
 import { sectionA3Schema, type SectionA3FormValues } from '../../../types/sections/sectionA';
 import { supplierSectionService } from '../../../services/supplierSectionService';
 import { useSupplierFormContext } from '../../../context/SupplierFormContext';
-import { ELECTRONIC_ADDRESS_SCHEMES, EMIRATES, REGISTRATION_ID_TYPES } from '../../../constants/referenceData';
+import { EMIRATES, REGISTRATION_ID_TYPES } from '../../../constants/referenceData';
 import SectionCard from '../SectionCard';
 import SectionFormLayout from '../SectionFormLayout';
 import { FormSelectField, FormTextField, FormYesNoField } from '../fields/FormFields';
@@ -192,14 +192,14 @@ export default function SectionA3() {
             />
           </Grid>
           <Grid size={{ xs: 12, md: 6 }}>
-            <FormSelectField
+            <FormTextField
               control={control}
               name="electronicAddressSchemeId"
               label="Electronic Address Scheme Identifier"
               required={Boolean(electronicAddr)}
               readOnly={isLocked}
+              maxLength={50}
               helperText="Conditional — required when Seller Electronic Address is provided"
-              options={ELECTRONIC_ADDRESS_SCHEMES.map((s) => ({ value: s.value, label: s.label }))}
             />
           </Grid>
         </Grid>

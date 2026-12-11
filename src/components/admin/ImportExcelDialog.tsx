@@ -131,9 +131,21 @@ export default function ImportExcelDialog({ open, onClose, onSuccess }: ImportEx
       onSuccess();
     } catch (err: unknown) {
       setActiveStep(0);
-      if (err && typeof err === 'object' && 'response' in err) {
-        const axiosErr = err as { response?: { data?: { message?: string } } };
-        setValidationError(axiosErr.response?.data?.message || 'Excel import failed.');
+      if (err && typeof err === 'object') {
+        const axiosErr = err as {
+          code?: string;
+          message?: string;
+          response?: { status?: number; data?: { message?: string } };
+        };
+        if (axiosErr.response?.data?.message) {
+          setValidationError(axiosErr.response.data.message);
+        } else if (axiosErr.code === 'ECONNABORTED') {
+          setValidationError('Import timed out while waiting for the server. Refresh the supplier list to check imported rows.');
+        } else if (axiosErr.response?.status) {
+          setValidationError(`Excel import failed (HTTP ${axiosErr.response.status}).`);
+        } else {
+          setValidationError(axiosErr.message || 'Failed to process Excel file.');
+        }
       } else {
         setValidationError('Failed to process Excel file.');
       }

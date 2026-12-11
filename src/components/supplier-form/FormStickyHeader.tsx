@@ -20,7 +20,11 @@ import CloseIcon from '@mui/icons-material/Close';
 import InfoOutlinedIcon from '@mui/icons-material/InfoOutlined';
 import SendIcon from '@mui/icons-material/Send';
 import StatusChip from '../common/StatusChip';
+import { ExportButton } from '../common/ExportButton';
 import { useSupplierFormContext } from '../../context/SupplierFormContext';
+import { useExport } from '../../hooks/useExport';
+import { exportService } from '../../services/exportService';
+import { downloadKycDocument, loadSupplierPrintData } from '../../utils/kycPrintTemplate';
 import type { SectionCode } from '../../types/supplierForm';
 import FormProgressBar from './FormProgressBar';
 import MissingItemsList from './MissingItemsList';
@@ -73,6 +77,30 @@ export default function FormStickyHeader({
 
   const [anchorEl, setAnchorEl] = useState<HTMLElement | null>(null);
   const [drawerOpen, setDrawerOpen] = useState(false);
+
+  const {
+    run: runExport,
+    isLoading: isExporting,
+    snackbar: exportSnackbar,
+    liveMessage: exportLiveMessage,
+    closeSnackbar: closeExportSnackbar,
+    retryLast: retryExport,
+  } = useExport();
+  const isDraftExport = overallStatus === 'Draft' || overallStatus === 'FormCompleted';
+
+  const handleDownloadExcel = () =>
+    runExport(() => exportService.downloadSupplierExcel(), 'Excel downloaded');
+
+  const handleDownloadPdf = () =>
+    runExport(async () => {
+      const data = await loadSupplierPrintData({
+        supplierCode: form?.supplierCode ?? '',
+        supplierName: form?.supplierName ?? '',
+        submittedAt: form?.submittedAt ?? undefined,
+        submissionReference: form?.submissionReference ?? undefined,
+      });
+      downloadKycDocument(data);
+    }, 'PDF downloaded');
 
   const submitLabel = isResubmission ? 'Resubmit Form' : 'Submit Form';
   const tooltip = buildSubmitTooltip(
@@ -143,6 +171,26 @@ export default function FormStickyHeader({
           <Typography variant="caption" color="text.secondary" sx={{ display: { xs: 'none', lg: 'block' } }}>
             {completedCount} of {totalSections} sections complete
           </Typography>
+
+          <ExportButton
+            label="Download"
+            onExcel={handleDownloadExcel}
+            onPdf={handleDownloadPdf}
+            loading={isExporting}
+            size="small"
+            variant="outlined"
+            compactOnMobile
+            tooltip={
+              isDraftExport
+                ? 'Draft - not yet submitted. The file will be marked as a draft.'
+                : undefined
+            }
+            dataTestId="form-header-export-btn"
+            snackbar={exportSnackbar}
+            liveMessage={exportLiveMessage}
+            onCloseSnackbar={closeExportSnackbar}
+            onRetry={retryExport}
+          />
 
           {!isLocked && (
             <Stack direction="row" spacing={1} sx={{ alignItems: 'center', minHeight: 40 }}>

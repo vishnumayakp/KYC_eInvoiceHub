@@ -86,73 +86,73 @@ export default function AdminDashboard() {
 
   const kpiCards = stats
     ? [
-        {
-          id: 'total',
-          label: 'Total Suppliers',
-          value: stats.total,
-          color: 'primary' as const,
-          icon: <PeopleIcon fontSize="small" />,
-          to: '/admin/suppliers',
-        },
-        {
-          id: 'active',
-          label: 'Active',
-          value: stats.active,
-          color: 'success' as const,
-          icon: <CheckCircleIcon fontSize="small" />,
-          to: '/admin/suppliers',
-        },
-        {
-          id: 'pending',
-          label: 'Pending Submissions',
-          value: stats.pendingSubmissions,
-          color: 'info' as const,
-          icon: <HourglassEmptyIcon fontSize="small" />,
-          to: '/admin/reviews?status=FormSubmitted',
-        },
-        {
-          id: 'under-review',
-          label: 'Under Review',
-          value: stats.underReview,
-          color: 'warning' as const,
-          icon: <RateReviewIcon fontSize="small" />,
-          to: '/admin/reviews?status=UnderAdminReview',
-        },
-        {
-          id: 'approved',
-          label: 'Approved',
-          value: stats.approved,
-          color: 'success' as const,
-          icon: <VerifiedUserIcon fontSize="small" />,
-          to: '/admin/reviews?status=Approved',
-        },
-        {
-          id: 'info-required',
-          label: 'Additional Info Required',
-          value: stats.additionalInfoRequired,
-          color: 'warning' as const,
-          icon: <WarningAmberIcon fontSize="small" />,
-          to: '/admin/reviews?status=AdditionalInformationRequired',
-        },
-        {
-          id: 'rejected',
-          label: 'Rejected',
-          value: stats.rejected,
-          color: 'error' as const,
-          icon: <BlockIcon fontSize="small" />,
-          to: '/admin/reviews?status=Rejected',
-        },
-      ]
+      {
+        id: 'total',
+        label: 'Total Suppliers',
+        value: stats.total,
+        color: 'primary' as const,
+        icon: <PeopleIcon fontSize="small" />,
+        to: '/admin/suppliers',
+      },
+      {
+        id: 'active',
+        label: 'Active',
+        value: stats.active,
+        color: 'success' as const,
+        icon: <CheckCircleIcon fontSize="small" />,
+        to: '/admin/suppliers',
+      },
+      {
+        id: 'pending',
+        label: 'Pending Submissions',
+        value: stats.pendingSubmissions,
+        color: 'info' as const,
+        icon: <HourglassEmptyIcon fontSize="small" />,
+        to: '/admin/reviews?status=FormSubmitted',
+      },
+      {
+        id: 'under-review',
+        label: 'Under Review',
+        value: stats.underReview,
+        color: 'warning' as const,
+        icon: <RateReviewIcon fontSize="small" />,
+        to: '/admin/reviews?status=UnderAdminReview',
+      },
+      {
+        id: 'approved',
+        label: 'Approved',
+        value: stats.approved,
+        color: 'success' as const,
+        icon: <VerifiedUserIcon fontSize="small" />,
+        to: '/admin/reviews?status=Approved',
+      },
+      {
+        id: 'info-required',
+        label: 'Additional Info Required',
+        value: stats.additionalInfoRequired,
+        color: 'warning' as const,
+        icon: <WarningAmberIcon fontSize="small" />,
+        to: '/admin/reviews?status=AdditionalInformationRequired',
+      },
+      {
+        id: 'rejected',
+        label: 'Rejected',
+        value: stats.rejected,
+        color: 'error' as const,
+        icon: <BlockIcon fontSize="small" />,
+        to: '/admin/reviews?status=Rejected',
+      },
+    ]
     : [];
 
   const distributionSegments: DistributionSegment[] = stats
     ? [
-        { key: 'approved', label: 'Approved', count: stats.approved, color: 'success' },
-        { key: 'underReview', label: 'Under Review', count: stats.underReview, color: 'warning' },
-        { key: 'pending', label: 'Pending', count: stats.pendingSubmissions, color: 'info' },
-        { key: 'info', label: 'Info Required', count: stats.additionalInfoRequired, color: 'secondary' },
-        { key: 'rejected', label: 'Rejected', count: stats.rejected, color: 'error' },
-      ]
+      { key: 'approved', label: 'Approved', count: stats.approved, color: 'success' },
+      { key: 'underReview', label: 'Under Review', count: stats.underReview, color: 'warning' },
+      { key: 'pending', label: 'Pending', count: stats.pendingSubmissions, color: 'info' },
+      { key: 'info', label: 'Info Required', count: stats.additionalInfoRequired, color: 'secondary' },
+      { key: 'rejected', label: 'Rejected', count: stats.rejected, color: 'error' },
+    ]
     : [];
 
   const totalCategorized = distributionSegments.reduce((sum, seg) => sum + seg.count, 0);
@@ -256,7 +256,6 @@ export default function AdminDashboard() {
                           <TableCell sx={{ fontWeight: 700 }}>Supplier</TableCell>
                           <TableCell sx={{ fontWeight: 700 }}>Status</TableCell>
                           <TableCell sx={{ fontWeight: 700 }}>Waiting</TableCell>
-                          <TableCell sx={{ fontWeight: 700 }}>Risk Flags</TableCell>
                           <TableCell sx={{ fontWeight: 700 }} align="right">
                             Action
                           </TableCell>
@@ -274,8 +273,8 @@ export default function AdminDashboard() {
                               sx={
                                 isOverdue
                                   ? {
-                                      bgcolor: (t) => alpha(t.palette.warning.main, 0.08),
-                                    }
+                                    bgcolor: (t) => alpha(t.palette.warning.main, 0.08),
+                                  }
                                   : undefined
                               }
                             >
@@ -298,17 +297,6 @@ export default function AdminDashboard() {
                                   color={isOverdue ? 'warning' : 'default'}
                                   variant={isOverdue ? 'filled' : 'outlined'}
                                 />
-                              </TableCell>
-                              <TableCell>
-                                <Tooltip title={`${item.riskFlagCount} High/Medium risk flag(s)`}>
-                                  <Chip
-                                    size="small"
-                                    icon={<WarningAmberIcon />}
-                                    label={item.riskFlagCount}
-                                    color={item.riskFlagCount > 0 ? 'error' : 'default'}
-                                    variant={item.riskFlagCount > 0 ? 'filled' : 'outlined'}
-                                  />
-                                </Tooltip>
                               </TableCell>
                               <TableCell align="right">
                                 <Button

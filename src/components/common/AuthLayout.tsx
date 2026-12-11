@@ -12,6 +12,7 @@ interface AuthLayoutProps {
   heading: string;
   subtitle?: string;
   portal?: 'admin' | 'supplier';
+  showStatusFooter?: boolean;
 }
 
 export const AuthLayout: React.FC<AuthLayoutProps> = ({
@@ -19,10 +20,12 @@ export const AuthLayout: React.FC<AuthLayoutProps> = ({
   heading,
   subtitle,
   portal = 'supplier',
+  showStatusFooter = true,
 }) => {
   const [apiStatus, setApiStatus] = useState<'checking' | 'online' | 'offline'>('checking');
 
   useEffect(() => {
+    if (!showStatusFooter) return;
     let mounted = true;
     axiosInstance
       .get('/api/health', { timeout: 3500 })
@@ -35,7 +38,7 @@ export const AuthLayout: React.FC<AuthLayoutProps> = ({
     return () => {
       mounted = false;
     };
-  }, []);
+  }, [showStatusFooter]);
 
   const isAdmin = portal === 'admin';
   const portalLabel = isAdmin ? 'Admin Portal' : 'Supplier Portal';
@@ -130,39 +133,41 @@ export const AuthLayout: React.FC<AuthLayoutProps> = ({
         </Card>
 
         {/* Unobtrusive API Health & Version Indicator */}
-        <Box
-          sx={{
-            mt: 2.5,
-            display: 'flex',
-            alignItems: 'center',
-            gap: 1.5,
-          }}
-          aria-live="polite"
-        >
-          <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.75 }}>
-            <FiberManualRecordIcon
-              sx={{
-                fontSize: 10,
-                color:
-                  apiStatus === 'online'
-                    ? 'success.main'
-                    : apiStatus === 'offline'
-                      ? 'warning.main'
-                      : 'text.secondary',
-              }}
-            />
+        {showStatusFooter && (
+          <Box
+            sx={{
+              mt: 2.5,
+              display: 'flex',
+              alignItems: 'center',
+              gap: 1.5,
+            }}
+            aria-live="polite"
+          >
+            <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.75 }}>
+              <FiberManualRecordIcon
+                sx={{
+                  fontSize: 10,
+                  color:
+                    apiStatus === 'online'
+                      ? 'success.main'
+                      : apiStatus === 'offline'
+                        ? 'warning.main'
+                        : 'text.secondary',
+                }}
+              />
+              <Typography variant="caption" color="text.secondary">
+                {apiStatus === 'online'
+                  ? 'Service online'
+                  : apiStatus === 'offline'
+                    ? 'Service status unavailable'
+                    : 'Checking service status...'}
+              </Typography>
+            </Box>
             <Typography variant="caption" color="text.secondary">
-              {apiStatus === 'online'
-                ? 'Service online'
-                : apiStatus === 'offline'
-                  ? 'Service status unavailable'
-                  : 'Checking service status...'}
+              &bull; v{APP_VERSION}
             </Typography>
           </Box>
-          <Typography variant="caption" color="text.secondary">
-            &bull; v{APP_VERSION}
-          </Typography>
-        </Box>
+        )}
       </Box>
     </Box>
   );

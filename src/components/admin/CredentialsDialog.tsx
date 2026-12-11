@@ -24,6 +24,7 @@ import VisibilityOffIcon from '@mui/icons-material/VisibilityOff';
 import ContentCopyIcon from '@mui/icons-material/ContentCopy';
 import CheckCircleIcon from '@mui/icons-material/CheckCircle';
 import type { CreatedCredentials } from '../../types/supplier';
+import { copyToClipboard } from '../../utils/clipboard';
 
 interface CredentialsDialogProps {
   open: boolean;
@@ -47,11 +48,11 @@ export default function CredentialsDialog({
   const portalUrl = `${window.location.origin}/supplier/login`;
 
   const handleCopyPassword = async () => {
-    try {
-      await navigator.clipboard.writeText(credentials.temporaryPassword);
+    const ok = await copyToClipboard(credentials.temporaryPassword);
+    if (ok) {
       setSnackbarMessage('Password copied to clipboard!');
       setCopiedAcknowledged(true);
-    } catch {
+    } else {
       setSnackbarMessage('Failed to copy password.');
     }
   };
@@ -69,11 +70,11 @@ Temporary Password: ${credentials.temporaryPassword}
 
 Notice: For security reasons, you will be required to change your temporary password upon your first sign in.`;
 
-    try {
-      await navigator.clipboard.writeText(message);
+    const ok = await copyToClipboard(message);
+    if (ok) {
       setSnackbarMessage('Full invitation message copied to clipboard!');
       setCopiedAcknowledged(true);
-    } catch {
+    } else {
       setSnackbarMessage('Failed to copy message.');
     }
   };

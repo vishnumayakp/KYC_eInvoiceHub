@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { Button, IconButton, Tooltip } from '@mui/material';
 import ContentCopyIcon from '@mui/icons-material/ContentCopy';
 import CheckIcon from '@mui/icons-material/Check';
+import { copyToClipboard } from '../../utils/clipboard';
 
 interface CopyButtonProps {
   value: string;
@@ -21,12 +22,10 @@ export const CopyButton: React.FC<CopyButtonProps> = ({
   const [copied, setCopied] = useState(false);
 
   const handleCopy = async () => {
-    try {
-      await navigator.clipboard.writeText(value);
+    const ok = await copyToClipboard(value);
+    if (ok) {
       setCopied(true);
       window.setTimeout(() => setCopied(false), 2000);
-    } catch {
-      // Clipboard API unavailable in restricted contexts
     }
   };
 

@@ -5,10 +5,9 @@ import { useSectionForm } from '../../../hooks/useSectionForm';
 import { sectionA2Schema, type SectionA2FormValues } from '../../../types/sections/sectionA';
 import { supplierSectionService } from '../../../services/supplierSectionService';
 import { useSupplierFormContext } from '../../../context/SupplierFormContext';
-import { EMIRATES } from '../../../constants/referenceData';
 import SectionCard from '../SectionCard';
 import SectionFormLayout from '../SectionFormLayout';
-import { FormSelectField, FormTextArea, FormTextField, FormYesNoField } from '../fields/FormFields';
+import { FormTextArea, FormTextField, FormYesNoField } from '../fields/FormFields';
 
 export default function SectionA2() {
   const { sections, setActiveSection } = useSupplierFormContext();
@@ -135,13 +134,13 @@ export default function SectionA2() {
             <FormTextField control={control} name="city" label="City" required readOnly={isLocked} maxLength={100} />
           </Grid>
           <Grid size={{ xs: 12, md: 6 }}>
-            <FormSelectField
+            <FormTextField
               control={control}
               name="emirateStateProvince"
               label="Emirate / State / Province"
               required
               readOnly={isLocked}
-              options={EMIRATES.map((e) => ({ value: e.value, label: e.label }))}
+              maxLength={100}
             />
           </Grid>
           <Grid size={{ xs: 12, md: 6 }}>

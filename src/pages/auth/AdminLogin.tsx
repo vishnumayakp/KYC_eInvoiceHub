@@ -77,7 +77,7 @@ export default function AdminLogin() {
     <AuthLayout
       portal="admin"
       heading="Admin Sign In"
-      subtitle="Sign in with your Safari Hypermarket administrator credentials"
+      showStatusFooter={false}
     >
       {serverError && (
         <Alert severity="error" sx={{ mb: 2.5 }}>

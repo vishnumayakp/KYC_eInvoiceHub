@@ -401,10 +401,7 @@ export type SectionDFormValues = z.infer<typeof sectionDSchema>;
 export const sectionESchema = z
   .object({
     bankName: requiredText('Bank Name', 200),
-    bankCountry: z.string().superRefine((val, ctx) => {
-      const msg = validateCountryCode(val);
-      if (msg) ctx.addIssue({ code: z.ZodIssueCode.custom, message: msg });
-    }),
+    bankCountry: requiredText('Bank Country', 100),
     accountHolderName: requiredText('Account Holder Name', 250),
     iban: z.string().min(1, 'IBAN is required.'),
     accountNumber: optionalText('Account Number', 50),

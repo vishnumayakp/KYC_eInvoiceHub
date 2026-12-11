@@ -22,12 +22,16 @@ import VisibilityIcon from '@mui/icons-material/Visibility';
 import { useNavigate } from 'react-router-dom';
 import PageHeader from '../../components/common/PageHeader';
 import StatusChip from '../../components/common/StatusChip';
+import { ExportButton } from '../../components/common/ExportButton';
 import ProgressRing from '../../components/supplier-form/ProgressRing';
 import SectionStatusBadge from '../../components/supplier-form/SectionStatusBadge';
 import { formatSavedTime } from '../../components/supplier-form/SectionCard';
 import { FORM_SECTIONS } from '../../constants/formSections';
 import usePageTitle from '../../hooks/usePageTitle';
 import useSupplierForm from '../../hooks/useSupplierForm';
+import { useExport } from '../../hooks/useExport';
+import { exportService } from '../../services/exportService';
+import { downloadKycDocument, loadSupplierPrintData } from '../../utils/kycPrintTemplate';
 import type { OverallStatus, SectionCode, SectionInfo } from '../../types/supplierForm';
 
 export const getCtaLabel = (
@@ -69,6 +73,30 @@ export default function SupplierDashboard() {
   } = useSupplierForm();
 
   const openSection = (code: SectionCode) => navigate(`/supplier/form#${code}`);
+  const {
+    run: runExport,
+    isLoading: isExporting,
+    snackbar: exportSnackbar,
+    liveMessage: exportLiveMessage,
+    closeSnackbar: closeExportSnackbar,
+    retryLast: retryExport,
+  } = useExport();
+  const isDraftExport = overallStatus === 'Draft' || overallStatus === 'FormCompleted';
+
+  const handleDownloadExcel = () =>
+    runExport(() => exportService.downloadSupplierExcel(), 'Excel downloaded');
+
+  const handleDownloadPdf = () =>
+    runExport(async () => {
+      const data = await loadSupplierPrintData({
+        supplierCode: form?.supplierCode ?? '',
+        supplierName: form?.supplierName ?? form?.username ?? '',
+        submittedAt: submittedAt ?? undefined,
+        submissionReference: submissionReference ?? undefined,
+      });
+      downloadKycDocument(data);
+    }, 'PDF downloaded');
+
   const ctaLabel = getCtaLabel(isLocked, sections, overallStatus);
   const ctaTarget: SectionCode =
     isLocked || overallStatus === 'FormSubmitted' || overallStatus === 'UnderAdminReview'
@@ -193,15 +221,35 @@ export default function SupplierDashboard() {
                     {completedCount} of {totalSections} sections complete
                   </Typography>
                 </Box>
-                <Button
-                  variant="contained"
-                  size="large"
-                  endIcon={isLocked ? <VisibilityIcon /> : <ArrowForwardIcon />}
-                  onClick={() => openSection(ctaTarget)}
-                  data-testid="primary-cta"
-                >
-                  {ctaLabel}
-                </Button>
+                <Stack direction="row" spacing={1.5} sx={{ alignItems: 'center', flexWrap: 'wrap' }}>
+                  <ExportButton
+                    label="Download my form"
+                    onExcel={handleDownloadExcel}
+                    onPdf={handleDownloadPdf}
+                    loading={isExporting}
+                    size="large"
+                    variant="outlined"
+                    tooltip={
+                      isDraftExport
+                        ? 'Draft - not yet submitted. The file will be marked as a draft.'
+                        : undefined
+                    }
+                    dataTestId="dashboard-export-btn"
+                    snackbar={exportSnackbar}
+                    liveMessage={exportLiveMessage}
+                    onCloseSnackbar={closeExportSnackbar}
+                    onRetry={retryExport}
+                  />
+                  <Button
+                    variant="contained"
+                    size="large"
+                    endIcon={isLocked ? <VisibilityIcon /> : <ArrowForwardIcon />}
+                    onClick={() => openSection(ctaTarget)}
+                    data-testid="primary-cta"
+                  >
+                    {ctaLabel}
+                  </Button>
+                </Stack>
               </CardContent>
             </Card>
 

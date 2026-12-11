@@ -304,7 +304,7 @@ describe('Phase 11b: Admin Review & Verification UI', () => {
 
     expect(await screen.findByTestId('verification-detail-page')).toBeInTheDocument();
     expect(screen.getByText('Review started. Status moved to Under Admin Review.')).toBeInTheDocument();
-    expect(screen.getByTestId('risk-summary-card')).toHaveTextContent('A1 TRN differs from A3 Seller Tax Identifier.');
+    expect(screen.queryByTestId('risk-summary-card')).not.toBeInTheDocument();
 
     // Switch to A1 tab -> check Not provided fallback and risk marker
     await userEvent.click(screen.getByTestId('dossier-tab-btn-A1'));

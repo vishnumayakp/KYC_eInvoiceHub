@@ -33,7 +33,7 @@ export default function SectionE() {
     schema: sectionESchema,
     defaultValues: {
       bankName: '',
-      bankCountry: 'AE',
+      bankCountry: 'United Arab Emirates',
       accountHolderName: '',
       iban: '',
       accountNumber: '',
@@ -96,11 +96,11 @@ export default function SectionE() {
             <FormTextField
               control={control}
               name="bankCountry"
-              label="Bank Country Code (ISO Alpha-2)"
+              label="Bank Country"
               required
               readOnly={isLocked}
-              maxLength={2}
-              helperText="e.g., AE, GB, DE, US"
+              maxLength={100}
+              helperText="e.g., United Arab Emirates, United Kingdom, India"
             />
           </Grid>
           <Grid size={{ xs: 12, md: 6 }}>
